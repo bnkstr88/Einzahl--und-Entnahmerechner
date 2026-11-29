@@ -1024,7 +1024,7 @@ if ($("qk")) {
   let qs = 1; const QN = 5, QL = ["Heute", "Rente", "Haus", "Plan", "Ergebnis"];
   const pf0 = x => nf1.format(Math.round(x * 1000) / 10).replace(/,0$/, "") + " %";
   const pn = x => nf2.format(x).replace(/,?0+$/, "") + " %";
-  const WHEN_TXT = { start: "gleich zu Beginn", pre5: "5 Jahre vor der Entnahme", ret: "zum Start der Entnahme" };
+  const WHEN_TXT = { start: "gleich zu Beginn", pre5: "5 Jahre vor der Entnahme", ret: "zum Start der Entnahme" };
   // Zugeklappte „Mehr Angaben“ zeigen ihre aktuellen Werte
   function qmSums() {
     $("qm-1").textContent = gv("cg") > 0 ? `Sparrate steigt ${pn(gv("cg"))} pro Jahr` : "Sparrate bleibt gleich";
@@ -1043,29 +1043,29 @@ if ($("qk")) {
     document.querySelectorAll("#qk [data-qkv]").forEach(e => { e.hidden = S.kvm !== "pkv"; });
     const nv = gv("pniv");
     document.querySelectorAll("[data-qniv]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.qniv === nv)));
-    $("qniv-h").textContent = ([48, 44, 40].includes(nv) ? { 48: "Wie heute; damit rechnet auch die Renteninformation.", 44: "Vernünftige Mitte für einen Rentenbeginn in 20 bis 30 Jahren.", 40: "Vorsichtig: keine Gegenmaßnahmen bis 2070." }[nv] : `Eigener Wert: ${nf1.format(nv)} %.`) + (nv < 48 ? ` Die Rente fällt etwa ${Math.round((1 - nv / 48) * 100)} % niedriger aus als laut Renteninformation.` : "");
+    $("qniv-h").textContent = ([48, 44, 40].includes(nv) ? { 48: "Wie heute; damit rechnet auch die Renteninformation.", 44: "Vernünftige Mitte für einen Rentenbeginn in 20 bis 30 Jahren.", 40: "Vorsichtig: keine Gegenmaßnahmen bis 2070." }[nv] : `Eigener Wert: ${nf1.format(nv)} %.`) + (nv < 48 ? ` Die Rente fällt etwa ${Math.round((1 - nv / 48) * 100)} % niedriger aus als laut Renteninformation.` : "");
     { const g = gv("pkvg");
       document.querySelectorAll("[data-qpkvg]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.qpkvg === g)));
-      $("qpk-h").textContent = ({ 2.5: "Günstiger Verlauf, etwa bei einem stabilen Tarif.", 3.5: "Etwa der Schnitt der Branche von 2006 bis 2026 (3,4 % pro Jahr).", 4.5: "Vorsichtig: dein Tarif wird teurer als der Schnitt." }[g] || `Eigener Wert: ${nf2.format(g)} %.`) + " Bei 2 % Inflation, bei mehr Inflation steigt der Beitrag entsprechend stärker."
+      $("qpk-h").textContent = ({ 2.5: "Günstiger Verlauf, etwa bei einem stabilen Tarif.", 3.5: "Etwa der Schnitt der Branche von 2006 bis 2026 (3,4 % pro Jahr).", 4.5: "Vorsichtig: dein Tarif wird teurer als der Schnitt." }[g] || `Eigener Wert: ${nf2.format(g)} %.`) + " Bei 2 % Inflation, bei mehr Inflation steigt der Beitrag entsprechend stärker."
         + (gv("bel") > 0 ? ` Beitragsentlastung ${eur(gv("bel"))} aus der ausführlichen Ansicht ist eingerechnet.` : ""); }
     { const pg = gv("pg");
       document.querySelectorAll("[data-qpg]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.qpg === pg)));
-      $("qpg-h").textContent = { 0: "Die Rente steigt nie. Bei 2 % Inflation verliert sie jedes Jahr an Kaufkraft, ein harter Test für deinen Plan.", 2: "Die Rente behält ihre Kaufkraft, wenn die Inflation bei 2 % liegt.", 3: "Die Rente wächst wie die Löhne und damit etwas schneller als die Preise." }[pg] || `Eigener Wert: ${nf2.format(pg)} %.`; }
+      $("qpg-h").textContent = { 0: "Die Rente steigt nie. Bei 2 % Inflation verliert sie jedes Jahr an Kaufkraft, ein harter Test für deinen Plan.", 2: "Die Rente behält ihre Kaufkraft, wenn die Inflation bei 2 % liegt.", 3: "Die Rente wächst wie die Löhne und damit etwas schneller als die Preise." }[pg] || `Eigener Wert: ${nf2.format(pg)} %.`; }
     $("qra-h").textContent = $("pOn").checked ? (gv("pAge") > gv("retAge") ? `Bis zur gesetzlichen Rente mit ${gv("pAge")} zahlt das Depot allein.` : `Die gesetzliche Rente beginnt mit ${gv("pAge")}.`) : "";
     const gp = gv("gapPct"), gon = $("gapOn").checked;
     document.querySelectorAll("[data-qgap]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.qgap === "fix" ? !gon : gon && +b.dataset.qgap === gp)));
     $("qk-net").hidden = gon;
-    $("qgap-h").textContent = gon && GAP ? `Ziel: ${eur(GAP.target)} im Monat in heutiger Kaufkraft (Netto ${eur(GAP.inc0)}${GAP.sav ? ` ohne Sparrate` : ""}${GAP.loan ? ` und ohne Kreditrate, weil der Kredit vorher abbezahlt ist` : ""}, mal ${gp} %).` + ([100, 120, 150].includes(gp) ? "" : " Eigener Anteil aus der ausführlichen Ansicht.")
+    $("qgap-h").textContent = gon && GAP ? `Ziel: ${eur(GAP.target)} im Monat in heutiger Kaufkraft (Netto ${eur(GAP.inc0)}${GAP.sav ? ` ohne Sparrate` : ""}${GAP.loan ? ` und ohne Kreditrate, weil der Kredit vorher abbezahlt ist` : ""}, mal ${gp} %).` + ([100, 120, 150].includes(gp) ? "" : " Eigener Anteil aus der ausführlichen Ansicht.")
       : $("pOn").checked ? "Du legst fest, wie viel Netto du im Alter haben willst: Rente und Depot zusammen." : "Du legst fest, wie viel das Depot im Monat liefern soll.";
     document.querySelectorAll("[data-qwm]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.qwm === S.wmode)));
-    $("qwm-h").textContent = S.wmode === "dyn" ? `Nach schlechten Jahren sinkt die Rate um höchstens 10 % pro Jahr, aber nie unter ${Math.round(gv("dfloor"))} % vom Ziel. Das macht den Plan deutlich sicherer.` : "Die Rate bleibt immer gleich hoch, auch nach einem Crash.";
+    $("qwm-h").textContent = S.wmode === "dyn" ? `Nach schlechten Jahren sinkt die Rate um höchstens 10 % pro Jahr, aber nie unter ${Math.round(gv("dfloor"))} % vom Ziel. Das macht den Plan deutlich sicherer.` : "Die Rate bleibt immer gleich hoch, auch nach einem Crash.";
     $("qk-dfl").hidden = S.wmode !== "dyn";
     const wE = gv("wE"), std = gv("wC") === 5 && gv("wG") === 0 && !$("tent").checked && PROF.includes(wE);
     $("qk-prof").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(std && +b.dataset.qp === wE)));
-    $("qp-h").textContent = std ? "Der Rest liegt in Anleihen und 5 % im Geldmarkt." : `Gerade eingestellt: ${wE} % Aktien, ${gv("wC")} % Geldmarkt${gv("wG") ? `, ${gv("wG")} % Gold` : ""}${$("tent").checked ? ", mit Anleihezelt" : ""}. Ein Klick auf ein Profil ersetzt das.`;
+    $("qp-h").textContent = std ? "Der Rest liegt in Anleihen und 5 % im Geldmarkt." : `Gerade eingestellt: ${wE} % Aktien, ${gv("wC")} % Geldmarkt${gv("wG") ? `, ${gv("wG")} % Gold` : ""}${$("tent").checked ? ", mit Anleihezelt" : ""}. Ein Klick auf ein Profil ersetzt das.`;
     { const inf = gv("inf");
       document.querySelectorAll("[data-qinf]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.qinf === inf)));
-      $("qinf-h").textContent = (inf === 2 ? "So rechnet der Rechner normalerweise." : [3, 4].includes(inf) ? `Höher als gewohnt.` : `Eigener Wert: ${nf2.format(inf)} %.`)
+      $("qinf-h").textContent = (inf === 2 ? "So rechnet der Rechner normalerweise." : [3, 4].includes(inf) ? `Höher als gewohnt.` : `Eigener Wert: ${nf2.format(inf)} %.`)
         + " Mit der Inflation steigen Zinsen, Geldmarkt, Rente, PKV und Sparrate, Aktien zu drei Vierteln. Echte Nachteile: Steuer auf Scheingewinne und ein fester Sparerpauschbetrag. Die Kreditrate wird dafür real leichter."; }
     qmSums(); qkBand();
     $("qk-back").hidden = qs === 1; $("qk-full").hidden = qs !== QN;
