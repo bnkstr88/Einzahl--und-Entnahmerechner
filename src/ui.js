@@ -50,8 +50,8 @@ function survive(L, a0, A, y0) { let s = 1; for (let x = a0; x < A; x++) s *= 1 
 const RVAC = 0.04, RSELL = 0.05;
 // Netto-Erlös, wenn die Wohnung heute verkauft wird (vor Steuer und Vorfälligkeitsentschädigung)
 const rentSellNet = p => (p.rv || 0) * (1 - RSELL) - (p.rdebt || 0);
-const DEFAULTS = { rOn: false, rv: 300000, rdebt: 200000, rlz: 3.5, rlzb: 10, rrate: 1000, rrent: 1100, rkost: 190, rafaE: 4200, rbuyY: 2020, rtax: 35, inc0: 3500, gapOn: false, gapPct: 100, xtra: 0, xAge: 75, pOn: false, pens: 2000, pAge: 67, pg: 2, pniv: 48, ppkv0: 700, ktg: 0, bel: 0, pkvg: 3.5, ptax: 20, tg: 2, pkv: 12.35, home: false, sc: 5, fp: 50, flowsOn: false, debt: 460000, lshare: 50, hshare: 50, lz: 2.99, lrate: 1725, lsond: 5000, hv: 640000, hg: 0, age0: 36, cap: 180000, gain0: 30, contrib: 500, cg: 0, retAge: 67, age1: 95, net: 1200, dfloor: 75, wE: 60, wC: 5, wG: 0, rg: 3.5, vg: 15, tent: false, tUp: 10, tPeak: 40, tDown: 10, tLate: 60, bz: 3.2, re: 7, rb: 3.75, rc: 2, ve: 16, vb: 4, inf: 2, idx: true, ter: 0.3, lzb: 10, lz2: 4.5 };
-const S = { kvm: "gkv", ptm: "fix", wmode: "fix", swing: 10, band: 5, fb: 1000, ks: 0, sell: "fifo", scen: "o", model: "r", stress: "none", when: "ret", mode: "real" };
+const DEFAULTS = { rOn: false, rv: 300000, rdebt: 200000, rlz: 3.5, rlzb: 10, rrate: 1000, rrent: 1100, rkost: 190, rafaE: 4200, rbuyY: 2020, rtax: 35, inc0: 3500, gapOn: true, gapPct: 100, xtra: 0, xAge: 75, pOn: true, pens: 2000, pAge: 67, pg: 2, pniv: 48, ppkv0: 700, ktg: 0, bel: 0, pkvg: 3.5, ptax: 20, tg: 2, pkv: 12.35, home: false, sc: 5, fp: 50, flowsOn: false, debt: 460000, lshare: 50, hshare: 50, lz: 2.99, lrate: 1725, lsond: 5000, hv: 640000, hg: 0, age0: 36, cap: 180000, gain0: 30, contrib: 500, cg: 0, retAge: 67, age1: 95, net: 1200, dfloor: 75, wE: 60, wC: 5, wG: 0, rg: 3.5, vg: 15, tent: false, tUp: 10, tPeak: 40, tDown: 10, tLate: 60, bz: 3.2, re: 7, rb: 3.75, rc: 2, ve: 16, vb: 4, inf: 2, idx: true, ter: 0.3, lzb: 10, lz2: 4.5 };
+const S = { kvm: "gkv", ptm: "fix", wmode: "fix", swing: 10, band: 5, fb: 1000, ks: 0, sell: "fifo", scen: "o", model: "r", stress: "none", when: "ret", mode: "real", own: null };
 
 const fmts = {
   rv: v => eur(v), rdebt: v => eur(v), rlz: v => nf2.format(v) + " %", rlzb: v => v + " Jahre", rrate: v => eur(v), rrent: v => eur(v),
@@ -145,11 +145,11 @@ function pressed(attr, val) { document.querySelectorAll(`[data-${attr}]`).forEac
 const SCEN0 = "o"; // Markt-Standard beim Start und beim Zurücksetzen
 function setScen(s) {
   S.scen = s; pressed("scen", s);
-  if (SCEN[s]) { setV("re", SCEN[s].re); setV("rb", SCEN[s].rb); setV("rc", SCEN[s].rc); setV("rg", SCEN[s].rg); setV("ve", 16); setV("vb", 4); setV("vg", 15); setV("inf", 2); $("scen-h").textContent = SCEN[s].text; }
+  if (SCEN[s]) { setV("re", SCEN[s].re); setV("rb", SCEN[s].rb); setV("rc", SCEN[s].rc); setV("rg", SCEN[s].rg); setV("ve", 16); setV("vb", 4); setV("vg", 15); $("scen-h").textContent = SCEN[s].text; }
   else $("scen-h").textContent = `Deine eigenen Annahmen: Aktien ${fmts.re(gv("re"))}, Anleihen ${fmts.rb(gv("rb"))}, Geldmarkt ${fmts.rc(gv("rc"))}, Gold ${fmts.rg(gv("rg"))} im Jahr, Inflation ${fmts.inf(gv("inf"))}.`;
 }
 function matchScen() {
-  const base = gv("ve") === 16 && gv("vb") === 4 && gv("vg") === 15 && gv("inf") === 2;
+  S.own = null; const base = gv("ve") === 16 && gv("vb") === 4 && gv("vg") === 15;
   const hit = base && Object.keys(SCEN).find(k => SCEN[k].re === gv("re") && SCEN[k].rb === gv("rb") && SCEN[k].rc === gv("rc") && SCEN[k].rg === gv("rg"));
   setScen(hit || "e");
 }
@@ -367,7 +367,8 @@ function startSide(p) {
   if (p.trick) cmp.trick = readParams({ trick: false });
   if (p.wG > 0) { const k = 1 / (1 - p.wG); cmp.gold = readParams({ wG: 0, wE: p.wE * k, wC: p.wC * k, tPeak: p.tPeak * k, tLate: p.tLate * k }); }
   if (p.rOn) { const n = rentSellNet(p), c2 = Math.max(0, p.cap + n), b2 = Math.max(0, p.cap * (1 - p.gain0) + n); cmp.noRent = readParams({ rOn: false, cap: c2, gain0: c2 > 0 ? Math.max(0, 1 - b2 / c2) : 0 }); }
-  { const a = SCEN[S.scen === "v" ? "o" : "v"]; cmp.alt = readParams({ re: a.re / 100, rb: a.rb / 100, rc: a.rc / 100, rgo: a.rg / 100 }); }
+  if (S.own && S.scen === "v") { const o = S.own; cmp.alt = readParams({ re: o.re / 100, rb: o.rb / 100, rc: o.rc / 100, rgo: o.rg / 100, ve: o.ve / 100, vb: o.vb / 100, vg: o.vg / 100 }); }
+  else { const a = SCEN[S.scen === "v" ? "o" : "v"]; cmp.alt = readParams({ re: a.re / 100, rb: a.rb / 100, rc: a.rc / 100, rgo: a.rg / 100 }); }
   if (Object.keys(cmp).some(k => k !== "alt" && k !== "noRent")) { $("cmpbox").hidden = false; $("cmpbox").innerHTML = `<p class="busy">Vergleich wird berechnet …</p>`; } else renderCmp();
   sideTimer = setTimeout(() => {
     if (sid !== sideId) return;
@@ -481,10 +482,11 @@ function renderSpan() {
   if (VIEWNOW === "quick" || !alt) { el.textContent = ""; el.hidden = true; return; }
   el.hidden = false;
   const bare = s => succTxt(s).replace("etwa ", "");
-  if (S.scen === "o" || S.scen === "v") {
+  if ((S.scen === "o" || S.scen === "v") && !S.own) {
     const normal = S.scen === "o" ? r.success : alt.success, weak = S.scen === "v" ? r.success : alt.success;
     el.textContent = bare(weak) === bare(normal) ? `Bei eher schwacher wie bei normaler Börse ${succTxt(weak)}.` : `Je nach Börse ${bare(weak).replace("\u00a0%", "")} bis ${bare(normal)}: eher schwach bis wie früher. Die Spanne sagt mehr als jede einzelne Zahl.`;
-  } else el.textContent = `Mit deinen Annahmen ${succTxt(r.success)}, bei eher schwacher Börse ${succTxt(alt.success)}. Diese Spanne sagt mehr als jede einzelne Zahl.`;
+  } else if (S.own) el.textContent = `Bei eher schwacher Börse ${succTxt(r.success)}, mit deinen eigenen Annahmen ${succTxt(alt.success)}. Diese Spanne sagt mehr als jede einzelne Zahl.`;
+  else el.textContent = `Mit deinen Annahmen ${succTxt(r.success)}, bei eher schwacher Börse ${succTxt(alt.success)}. Diese Spanne sagt mehr als jede einzelne Zahl.`;
 }
 // Wie lange muss es reichen? Quote nach Alter und Wahrscheinlichkeit, so alt zu werden
 let LIFETXT = "";
@@ -918,7 +920,7 @@ $("tLate").addEventListener("input", () => { lateLinked = false; });
 $("tLate-n").addEventListener("change", () => { lateLinked = false; });
 const followLate = () => { if (lateLinked) setV("tLate", Math.min(gv("wE"), 100 - gv("wC") - gv("wG"))); };
 $("wE").addEventListener("input", followLate); $("wE-n").addEventListener("change", followLate);
-ranges.forEach(id => $(id).addEventListener("input", () => { delete NUMV[id]; if (["re", "rb", "rc", "ve", "vb", "inf"].includes(id)) matchScen(); schedule(true); }));
+ranges.forEach(id => $(id).addEventListener("input", () => { delete NUMV[id]; if (["re", "rb", "rc", "rg", "ve", "vb", "vg"].includes(id)) matchScen(); schedule(true); }));
 ranges.forEach(id => $(id).addEventListener("change", () => schedule()));
 Object.entries(NUMCFG).forEach(([id, c]) => {
   const el = $(id + "-n"), rg = $(id);
@@ -929,7 +931,7 @@ Object.entries(NUMCFG).forEach(([id, c]) => {
     x = Math.max(+rg.min, Math.min(c.soft || +rg.max, x));
     if (c.soft) rg.max = Math.max(ORIGMAX[id], x);
     setV(id, x); el.value = fmtN(id, x);
-    if (["re", "rb", "rc", "ve", "vb", "inf"].includes(id)) matchScen();
+    if (["re", "rb", "rc", "rg", "ve", "vb", "vg"].includes(id)) matchScen();
     schedule();
   };
   el.addEventListener("change", commit);
@@ -968,6 +970,7 @@ bind("model", v => { S.model = v; });
 bind("stress", v => { S.stress = v; });
 bind("when", v => { S.when = v; });
 document.querySelectorAll("[data-scen]").forEach(b => b.addEventListener("click", () => {
+  S.own = null;
   if (b.dataset.scen === "e") { $("sec-markt").open = true; $("adv-d").open = true; setScen("e"); syncAll(); $("re-n").focus(); return; }
   setScen(b.dataset.scen); schedule();
 }));
@@ -981,18 +984,19 @@ $("reset").addEventListener("click", () => {
   [1, 2, 3].forEach(n => { $(`f${n}-t`).value = ""; ["a", "v", "l"].forEach(k => { $(`f${n}-${k}`).value = ""; }); });
   Object.entries(ORIGMAX).forEach(([k, m]) => { $(k).max = m; });
   Object.entries(DEFAULTS).forEach(([k, v]) => { const el = $(k); if (el.type === "checkbox") el.checked = v; else el.value = v; });
-  Object.assign(S, { kvm: "gkv", ptm: "fix", wmode: "fix", swing: 10, band: 5, fb: 1000, ks: 0, sell: "fifo", model: "r", stress: "none", when: "ret" });
+  Object.assign(S, { kvm: "gkv", ptm: "fix", wmode: "fix", swing: 10, band: 5, fb: 1000, ks: 0, sell: "fifo", model: "r", stress: "none", when: "ret", own: null });
   setScen(SCEN0); syncAll(); schedule();
 });
 let rz = 0; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => last && render(), 150); });
 
 setScen(SCEN0); syncAll(); run();
 
-/* ---------- Klickstrecke ---------- */
-if ($("wiz")) {
-  const NSTEP = 8, moved = [];
-  let step = 1, view = "quick";
+/* ---------- Geführte Ansicht „Schnell“ ---------- */
+if ($("qk")) {
+  const moved = [];
+  let view = "quick";
   try { view = localStorage.getItem("aer-view2") || "quick"; } catch (e) {}
+  if (view !== "full") view = "quick"; // früher gespeichertes „Einfach“ landet bei „Schnell“
   // Elemente des ausführlichen Rechners werden in die Schritte verschoben und beim Zurückschalten wieder an ihren Platz gestellt
   const pick = k => k === "%kpihead" ? $("m-real").closest(".card-head") : k === "%kpis" ? document.querySelector(".kpis") : k[0] === "#" ? $(k.slice(1)) : k[0] === "@" ? document.querySelector(`[data-${k.slice(1)}]`).closest(".ctl")
     : k[0] === "§" ? (k === "§verdict" ? document.querySelector(".verdict") : k === "§fazit" ? document.querySelector("details.fazit") : k === "§notes" ? document.querySelector("details.panel.notes:not(.fazit)") : $(k.slice(1)).closest(".panel")) : $(k).closest(".ctl");
@@ -1002,69 +1006,34 @@ if ($("wiz")) {
     }));
   }
   function unmount() { moved.splice(0).forEach(([el, ph]) => { ph.replaceWith(el); }); }
-  const PROF = [30, 60, 90], LBL = ["Heute", "Entnahme", "Gesetzliche Rente", "Einkommen", "Haus", "Anlage", "Härtetest", "Ergebnis"];
-  function syncWiz() {
-    $("wz-n").textContent = step < NSTEP ? `Schritt ${step} von ${NSTEP - 1} · ${LBL[step - 1]}` : "Ergebnis";
-    document.querySelectorAll("#wiz [data-go]").forEach(b => { const n = +b.dataset.go; b.classList.toggle("done", n < step); if (n === step) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); });
-    $("wz-dyn").hidden = S.wmode !== "dyn";
-    document.querySelectorAll("#wiz .wz-step").forEach(s => { s.hidden = +s.dataset.step !== step; });
-    document.querySelectorAll("#wiz [data-yn]").forEach(g => { const on = $(g.dataset.yn).checked; g.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.v === "1") === on))); });
-    document.querySelectorAll("#wiz [data-if]").forEach(e => { e.hidden = !$(e.dataset.if).checked; });
-    const pOn = $("pOn").checked;
-    { const pg = gv("pg"), nv = gv("pniv");
-      document.querySelectorAll("[data-wpg]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.wpg === pg)));
-      document.querySelectorAll("[data-wniv]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.wniv === nv)));
-      $("wpg-h").textContent = [0, 2, 3].includes(pg) ? (pg === 0 ? "Die Rente steigt nie. Bei 2 % Inflation verliert sie jedes Jahr an Kaufkraft, ein harter Test für deinen Plan." : pg === 2 ? "Die Rente behält ihre Kaufkraft, wenn die Inflation bei 2 % liegt." : "Die Rente wächst wie die Löhne und damit etwas schneller als die Preise.") : `Eigener Wert aus der ausführlichen Ansicht: ${nf2.format(pg)} %.`;
-      $("wniv-h").textContent = [48, 46, 44, 43, 40].includes(nv) ? ({ 48: "Wie heute; damit rechnet auch die Renteninformation.", 46: "Prognose der Rentenversicherung für 2040.", 44: "Eine vernünftige Mitte für einen Rentenbeginn um 2057 nach heutigem Recht.", 43: "Vorsichtig, etwa wenn das Rentenalter an die Lebenserwartung gekoppelt wird.", 40: "Härtetest: Rentenalter bleibt bei 67, keine Gegenmaßnahmen bis 2070." }[nv] + (nv === 48 ? "" : ` Die Rente fällt etwa ${Math.round((1 - nv / 48) * 100)}\u00a0% niedriger aus als laut Renteninformation.`)) : `Eigener Wert aus der ausführlichen Ansicht: ${nf1.format(nv)} %.`; }
-    { $("wz-pkv").hidden = S.kvm !== "pkv"; const g = gv("pkvg");
-      document.querySelectorAll("[data-wpkvg]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.wpkvg === g)));
-      $("wpk-h").textContent = { 2.5: "Günstiger Verlauf, etwa bei einem stabilen Tarif.", 3.5: "Etwa der Schnitt der Branche von 2006 bis 2026 (3,4 % pro Jahr).", 4.5: "Vorsichtig: dein Tarif wird teurer als der Schnitt." }[g] || `Eigener Wert aus der ausführlichen Ansicht: ${nf2.format(g)} %.`;
-      if (gv("bel") > 0) $("wpk-h").textContent += ` Beitragsentlastung ${eur(gv("bel"))} aus der ausführlichen Ansicht ist eingerechnet.`; }
-    $("wz-pa-h").textContent = `Im Hintergrund: Rente ab ${gv("pAge")}${gv("retAge") > pAgeWant ? ", weil die Entnahme erst dann beginnt; Zuschläge für den späteren Rentenbeginn sind nicht eingerechnet" : ""}. Ändern kannst du das in der ausführlichen Ansicht.`;
-    const gapOn = $("gapOn").checked;
-    $("wz-net-t").textContent = gapOn ? "Dein Ziel im Alter" : pOn ? "Wie viel Netto-Einkommen möchtest du im Alter?" : "Wie viel soll das Depot im Monat liefern?";
-    $("wz-net-l").textContent = gapOn ? "Aus deinem heutigen Netto und dem Anteil aus Schritt 3 berechnet, in heutiger Kaufkraft. Für die aktiven Jahre kannst du hier noch mehr einplanen." : pOn ? "Rente und Depot zusammen, nach Steuern und in heutiger Kaufkraft. Das Depot zahlt nur die Lücke." : "Zusätzlich zu einer Rente, nach Steuern und in heutiger Kaufkraft.";
-    const wE = gv("wE"), std = gv("wC") === 5 && gv("wG") === 0 && !$("tent").checked && PROF.includes(wE);
-    $("wz-prof").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(std && +b.dataset.p === wE)));
-    $("wz-prof-h").textContent = std ? "" : `Gerade eingestellt: ${wE} % Aktien, ${gv("wC")} % Geldmarkt${gv("wG") ? `, ${gv("wG")} % Gold` : ""}${$("tent").checked ? ", mit Anleihezelt" : ""}. Ein Klick auf ein Profil ersetzt das.`;
-    $("wz-back").hidden = step === 1; $("wz-full").hidden = step !== NSTEP;
-    $("wz-next").textContent = step === NSTEP - 1 ? "Ergebnis zeigen" : step === NSTEP ? "Von vorn" : "Weiter";
-    if (step === NSTEP) { const extra = []; if (S.scen !== "o") extra.push(`Markt „${SCEN_NAME[S.scen]}“`); if (S.stress !== "none") extra.push(`Härtetest „${STRESS[S.stress].name}“`); if (S.sell === "trick") extra.push("Zweitdepot-Trick");
-      $("wz-ass").textContent = `Gerechnet mit ${extra.length ? extra.join(", ") : "den Marktannahmen „Wie früher“"}, deutschen Steuern wie im echten Depot und 2.000 möglichen Zukünften. Feinheiten wie Steuern, Gold, Anleihezelt oder Einmalzahlungen stellst du unter „Alle Einstellungen“ ein.`; }
-  }
-  function go(n) {
-    step = Math.max(1, Math.min(NSTEP, n)); syncWiz();
-    schedule();
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }
+  const PROF = [30, 60, 90];
   function setView(v) {
     view = v; VIEWNOW = v; try { localStorage.setItem("aer-view2", v); } catch (e) {}
     document.querySelectorAll("[data-view]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.view === v)));
-    unmount(); $("wiz").hidden = v !== "easy"; $("qk").hidden = v !== "quick"; document.querySelector(".grid").hidden = v !== "full";
-    if (v === "easy") { mount("#wiz"); syncWiz(); }
+    unmount(); $("qk").hidden = v !== "quick"; document.querySelector(".grid").hidden = v !== "full";
     if (v === "quick") { mount("#qk"); syncQk(); }
     if (last) { render(); if (v === "quick") startSide(last.p); }
     updBar();
   }
   document.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => setView(b.dataset.view)));
-  document.querySelectorAll("#wiz [data-yn] button").forEach(b => b.addEventListener("click", () => { $(b.closest("[data-yn]").dataset.yn).checked = b.dataset.v === "1"; syncWiz(); schedule(); }));
-  $("wz-prof").querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
-    setV("wE", +b.dataset.p); setV("wC", 5); setV("wG", 0); $("tent").checked = false; followLate(); syncWiz(); schedule();
-  }));
-  document.querySelectorAll("#wiz [data-go]").forEach(b => b.addEventListener("click", () => go(+b.dataset.go)));
-  document.querySelectorAll("[data-wpkvg]").forEach(b => b.addEventListener("click", () => { setV("pkvg", +b.dataset.wpkvg); showNum("pkvg"); syncWiz(); schedule(); }));
-  document.querySelectorAll("[data-kvm]").forEach(b => b.addEventListener("click", () => { if (view === "easy") setTimeout(syncWiz, 0); if (view === "quick") setTimeout(syncQk, 0); }));
-  document.querySelectorAll("[data-wpg]").forEach(b => b.addEventListener("click", () => { setV("pg", +b.dataset.wpg); showNum("pg"); syncWiz(); schedule(); }));
-  document.querySelectorAll("[data-wniv]").forEach(b => b.addEventListener("click", () => { setV("pniv", +b.dataset.wniv); showNum("pniv"); syncWiz(); schedule(); }));
-  document.querySelectorAll("[data-wmode],[data-scen],[data-stress],[data-when]").forEach(b => b.addEventListener("click", () => { if (view === "easy") syncWiz(); if (view === "quick") syncQk(); }));
-  $("wz-next").addEventListener("click", () => go(step === NSTEP ? 1 : step + 1));
-  $("wz-back").addEventListener("click", () => go(step - 1));
-  $("wz-full").addEventListener("click", () => setView("full"));
-  $("reset").addEventListener("click", () => setTimeout(() => { if (view === "easy") syncWiz(); if (view === "quick") syncQk(); }, 0));
+  document.querySelectorAll("[data-kvm],[data-ptm]").forEach(b => b.addEventListener("click", () => { if (view === "quick") setTimeout(syncQk, 0); }));
+  document.querySelectorAll("[data-wmode],[data-scen],[data-stress],[data-when]").forEach(b => b.addEventListener("click", () => { if (view === "quick") syncQk(); }));
+  $("reset").addEventListener("click", () => setTimeout(() => { if (view === "quick") syncQk(); }, 0));
+  ["xtra", "cg", "age1", "ter", "lz2", "hv", "hshare", "rlz", "rlzb", "rkost", "rtax", "ptax", "tg", "pkv", "dfloor", "net"].forEach(id => $(id).addEventListener("input", () => { if (view === "quick") qmSums(); }));
 
-  /* ---------- Schnellcheck: dieselben Werte, nur das Wichtigste sichtbar ---------- */
   let qs = 1; const QN = 5, QL = ["Heute", "Rente", "Haus", "Plan", "Ergebnis"];
-  const pf0 = x => nf1.format(Math.round(x * 1000) / 10).replace(/,0$/, "") + "\u00a0%";
+  const pf0 = x => nf1.format(Math.round(x * 1000) / 10).replace(/,0$/, "") + " %";
+  const pn = x => nf2.format(x).replace(/,?0+$/, "") + " %";
+  const WHEN_TXT = { start: "gleich zu Beginn", pre5: "5 Jahre vor der Entnahme", ret: "zum Start der Entnahme" };
+  // Zugeklappte „Mehr Angaben“ zeigen ihre aktuellen Werte
+  function qmSums() {
+    $("qm-1").textContent = gv("cg") > 0 ? `Sparrate steigt ${pn(gv("cg"))} pro Jahr` : "Sparrate bleibt gleich";
+    $("qm-2").textContent = `Steuer ${S.ptm === "auto" ? "nach Tarif" : pn(gv("ptax"))} · Rente steigt ${pn(gv("pg"))} pro Jahr` + (S.kvm === "pkv" ? "" : ` · KV ${pn(gv("pkv"))}`);
+    $("qm-3").textContent = `Anschlusszins ${pn(gv("lz2"))} · Hauswert ${eurR(gv("hv"))}, dir gehören ${gv("hshare")} %`;
+    $("qm-4").textContent = `Zins ${pn(gv("rlz"))} für ${yrs(gv("rlzb"))} · Kosten ${eur(gv("rkost"))} im Monat · Steuersatz ${gv("rtax")} %`;
+    $("qm-5").textContent = `bis ${gv("age1")} · Kosten ${pn(gv("ter"))}` + (gv("xtra") > 0 ? ` · ${eur(gv("xtra"))} extra bis ${gv("xAge")}` : "") + (S.wmode === "dyn" ? ` · Mindestrate ${gv("dfloor")} %` : "");
+    $("qm-st").textContent = S.stress === "none" ? "Kein Test" : `Aktiv: ${STRESS[S.stress].name}, ${WHEN_TXT[S.when]}`;
+  }
   function syncQk() {
     $("qk-n").textContent = qs < QN ? `Schritt ${qs} von ${QN - 1} · ${QL[qs - 1]}` : "Ergebnis";
     document.querySelectorAll("#qk [data-qgo]").forEach(b => { const n = +b.dataset.qgo; b.classList.toggle("done", n < qs); if (n === qs) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); });
@@ -1074,30 +1043,63 @@ if ($("wiz")) {
     document.querySelectorAll("#qk [data-qkv]").forEach(e => { e.hidden = S.kvm !== "pkv"; });
     const nv = gv("pniv");
     document.querySelectorAll("[data-qniv]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.qniv === nv)));
-    $("qniv-h").textContent = ([48, 44, 40].includes(nv) ? { 48: "Wie heute; damit rechnet auch die Renteninformation.", 44: "Vernünftige Mitte für einen Rentenbeginn in 20 bis 30 Jahren.", 40: "Vorsichtig: keine Gegenmaßnahmen bis 2070." }[nv] : `Eigener Wert: ${nf1.format(nv)} %.`) + (nv < 48 ? ` Die Rente fällt etwa ${Math.round((1 - nv / 48) * 100)}\u00a0% niedriger aus als laut Renteninformation.` : "");
+    $("qniv-h").textContent = ([48, 44, 40].includes(nv) ? { 48: "Wie heute; damit rechnet auch die Renteninformation.", 44: "Vernünftige Mitte für einen Rentenbeginn in 20 bis 30 Jahren.", 40: "Vorsichtig: keine Gegenmaßnahmen bis 2070." }[nv] : `Eigener Wert: ${nf1.format(nv)} %.`) + (nv < 48 ? ` Die Rente fällt etwa ${Math.round((1 - nv / 48) * 100)} % niedriger aus als laut Renteninformation.` : "");
+    { const g = gv("pkvg");
+      document.querySelectorAll("[data-qpkvg]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.qpkvg === g)));
+      $("qpk-h").textContent = ({ 2.5: "Günstiger Verlauf, etwa bei einem stabilen Tarif.", 3.5: "Etwa der Schnitt der Branche von 2006 bis 2026 (3,4 % pro Jahr).", 4.5: "Vorsichtig: dein Tarif wird teurer als der Schnitt." }[g] || `Eigener Wert: ${nf2.format(g)} %.`) + " Bei 2 % Inflation, bei mehr Inflation steigt der Beitrag entsprechend stärker."
+        + (gv("bel") > 0 ? ` Beitragsentlastung ${eur(gv("bel"))} aus der ausführlichen Ansicht ist eingerechnet.` : ""); }
+    { const pg = gv("pg");
+      document.querySelectorAll("[data-qpg]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.qpg === pg)));
+      $("qpg-h").textContent = { 0: "Die Rente steigt nie. Bei 2 % Inflation verliert sie jedes Jahr an Kaufkraft, ein harter Test für deinen Plan.", 2: "Die Rente behält ihre Kaufkraft, wenn die Inflation bei 2 % liegt.", 3: "Die Rente wächst wie die Löhne und damit etwas schneller als die Preise." }[pg] || `Eigener Wert: ${nf2.format(pg)} %.`; }
     $("qra-h").textContent = $("pOn").checked ? (gv("pAge") > gv("retAge") ? `Bis zur gesetzlichen Rente mit ${gv("pAge")} zahlt das Depot allein.` : `Die gesetzliche Rente beginnt mit ${gv("pAge")}.`) : "";
     const gp = gv("gapPct"), gon = $("gapOn").checked;
-    document.querySelectorAll("[data-qgap]").forEach(b => b.setAttribute("aria-pressed", String(gon && +b.dataset.qgap === gp)));
-    $("qgap-h").textContent = gon && GAP ? `Ziel: ${eur(GAP.target)} im Monat in heutiger Kaufkraft (Netto ${eur(GAP.inc0)}${GAP.sav ? ` ohne Sparrate` : ""}${GAP.loan ? ` und ohne Kreditrate, weil der Kredit vorher abbezahlt ist` : ""}, mal ${gp} %).` + ([100, 120, 150].includes(gp) ? "" : " Eigener Anteil aus der ausführlichen Ansicht.")
-      : `Bisher rechnest du mit festen ${eur(gv("net"))} im Monat. Ein Klick rechnet stattdessen vom heutigen Netto aus.`;
+    document.querySelectorAll("[data-qgap]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.qgap === "fix" ? !gon : gon && +b.dataset.qgap === gp)));
+    $("qk-net").hidden = gon;
+    $("qgap-h").textContent = gon && GAP ? `Ziel: ${eur(GAP.target)} im Monat in heutiger Kaufkraft (Netto ${eur(GAP.inc0)}${GAP.sav ? ` ohne Sparrate` : ""}${GAP.loan ? ` und ohne Kreditrate, weil der Kredit vorher abbezahlt ist` : ""}, mal ${gp} %).` + ([100, 120, 150].includes(gp) ? "" : " Eigener Anteil aus der ausführlichen Ansicht.")
+      : $("pOn").checked ? "Du legst fest, wie viel Netto du im Alter haben willst: Rente und Depot zusammen." : "Du legst fest, wie viel das Depot im Monat liefern soll.";
     document.querySelectorAll("[data-qwm]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.qwm === S.wmode)));
-    $("qwm-h").textContent = S.wmode === "dyn" ? `Nach schlechten Jahren sinkt die Rate um höchstens 10 % pro Jahr, aber nie unter ${Math.round(gv("dfloor"))} % vom Ziel. Das macht den Plan deutlich sicherer.` : "Die Rate bleibt immer gleich hoch, auch nach einem Crash.";
+    $("qwm-h").textContent = S.wmode === "dyn" ? `Nach schlechten Jahren sinkt die Rate um höchstens 10 % pro Jahr, aber nie unter ${Math.round(gv("dfloor"))} % vom Ziel. Das macht den Plan deutlich sicherer.` : "Die Rate bleibt immer gleich hoch, auch nach einem Crash.";
+    $("qk-dfl").hidden = S.wmode !== "dyn";
     const wE = gv("wE"), std = gv("wC") === 5 && gv("wG") === 0 && !$("tent").checked && PROF.includes(wE);
     $("qk-prof").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(std && +b.dataset.qp === wE)));
-    $("qp-h").textContent = std ? "Der Rest liegt in Anleihen und 5 % im Geldmarkt." : `Gerade eingestellt: ${wE} % Aktien, ${gv("wC")} % Geldmarkt${gv("wG") ? `, ${gv("wG")} % Gold` : ""}${$("tent").checked ? ", mit Anleihezelt" : ""}. Ein Klick auf ein Profil ersetzt das.`;
+    $("qp-h").textContent = std ? "Der Rest liegt in Anleihen und 5 % im Geldmarkt." : `Gerade eingestellt: ${wE} % Aktien, ${gv("wC")} % Geldmarkt${gv("wG") ? `, ${gv("wG")} % Gold` : ""}${$("tent").checked ? ", mit Anleihezelt" : ""}. Ein Klick auf ein Profil ersetzt das.`;
+    { const inf = gv("inf");
+      document.querySelectorAll("[data-qinf]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.qinf === inf)));
+      $("qinf-h").textContent = (inf === 2 ? "So rechnet der Rechner normalerweise." : [3, 4].includes(inf) ? `Höher als gewohnt.` : `Eigener Wert: ${nf2.format(inf)} %.`)
+        + " Mit der Inflation steigen Zinsen, Geldmarkt, Rente, PKV und Sparrate, Aktien zu drei Vierteln. Echte Nachteile: Steuer auf Scheingewinne und ein fester Sparerpauschbetrag. Die Kreditrate wird dafür real leichter."; }
+    qmSums(); qkBand();
     $("qk-back").hidden = qs === 1; $("qk-full").hidden = qs !== QN;
     $("qk-next").textContent = qs === QN - 1 ? "Ergebnis zeigen" : qs === QN ? "Von vorn" : "Weiter";
     if (qs === QN) qkResult();
   }
+  // Band über dem Urteil: zeigt, wenn mit Härtetest oder anderer Inflation gerechnet wird
+  function qkBand() {
+    const st = S.stress !== "none", inf = gv("inf"), oi = inf !== 2;
+    $("qk-band").hidden = !st && !oi;
+    $("qk-band-st").hidden = !st; $("qk-band-inf").hidden = !oi;
+    $("qk-band-t").textContent = st || oi ? "Gerechnet " + [st ? `mit Härtetest „${STRESS[S.stress].name}“, ${WHEN_TXT[S.when]}` : "", oi ? `mit ${pn(inf)} Inflation statt 2 %` : ""].filter(Boolean).join(" und ") + "." : "";
+  }
   function qkResult() {
     if (!last) return; const { p, r } = last, alt = last.cmp && last.cmp.alt;
-    const cur = r.success, oth = alt ? alt.success : null, normal = S.scen === "v" ? oth : cur, vors = S.scen === "v" ? cur : oth;
-    const tile = (lab, sub, x) => { if (x == null) return `<div class="qk-t"><span class="l">${lab}</span><b>…</b><span class="s">${sub}</span></div>`; const sc = Math.round(x * 100), [cls] = verdictClass(sc); return `<div class="qk-t ${cls}"><span class="l">${lab}</span><b>${succTxt(x).replace("etwa ", "≈\u00a0").replace(" %", "\u00a0%")}</b><span class="s">${sub}</span></div>`; };
-    const own = S.scen === "o" || S.scen === "v";
-    let h = `<h2>Beide Märkte im Vergleich</h2><div class="qk-two">` + (own ? tile("Normal", "Börse wie früher", normal) + tile("Vorsichtig", "Börse eher schwach", vors) : tile("Deine Annahmen", "aus der ausführlichen Ansicht", cur) + tile("Vorsichtig", "Börse eher schwach", oth)) + `</div>`;
-    h += `<p>So oft reicht das Geld bis ${p.age1}. Ergebnis, Stellschrauben und Diagramme rechnen mit „${own ? (S.scen === "v" ? "Vorsichtig" : "Normal") : "deinen Annahmen"}“.</p>`;
+    const own = !SCEN[S.scen] || !!S.own; // eigene Renditen aus „Ausführlich“ im Spiel
+    const curKey = S.scen === "v" ? "v" : own ? "e" : "o", othKey = curKey === "v" ? (S.own ? "e" : "o") : "v";
+    const val = k => k === curKey ? r.success : alt ? alt.success : null;
+    const tag = S.stress !== "none" ? `<span class="tag">mit Härtetest</span>` : "";
+    const tile = (k, lab, sub) => { const x = val(k); const cls = x == null ? "" : verdictClass(Math.round(x * 100))[0];
+      return `<button type="button" class="qk-t ${cls}" data-qsc="${k}" aria-pressed="${k === curKey}"><span class="l">${lab}</span><b>${x == null ? "…" : succTxt(x).replace("etwa ", "≈ ").replace(" %", " %")}</b><span class="s">${sub}</span>${tag}</button>`; };
+    const first = own ? tile("e", "Deine Annahmen", "aus der ausführlichen Ansicht") : tile("o", "Normal", "Börse wie früher");
+    let h = `<h3>Wie gut läuft die Börse?</h3><div class="qk-two">${first}${tile("v", "Vorsichtig", "Börse eher schwach")}</div>`;
+    h += `<p>So oft reicht das Geld bis ${p.age1}. Tippe auf eine Kachel: Urteil, Stellschrauben und Diagramme rechnen dann damit.</p>`;
     $("qk-res").innerHTML = h;
-    $("qk-ass").textContent = `Fest im Hintergrund, änderbar unter „Ausführlich“: Rente steigt ${pf0(p.pg)} pro Jahr${p.kvPriv ? `, PKV ${pf0(p.pkvg)}` : ""}, beides bei ${pf0(0.02)} Inflation; Inflation ${pf0(p.inf)}, Kosten ${pf0(p.ter)}, Planung bis ${p.age1}${p.home && p.debt > 0 ? `, Zins nach der Zinsbindung ${pf0(p.lz2)}` : ""}, Steuer ${p.ptaxAuto ? "nach Tarif" : "mit " + pf0(p.ptax) + " auf die Rente"}${p.home ? ", die Hälfte der frei werdenden Kreditrate wird gespart".replace("die Hälfte", p.fp === 0.5 ? "die Hälfte" : pf0(p.fp)) : ""}${p.rOn ? `; vermietete Immobilie nur als Zufluss, ohne Verkauf: ${pf0(p.rlz)} Zins für ${p.rlzb} Jahre, danach ${pf0(p.rlz2)}, eigene Kosten ${eur(p.rkost)} im Monat, Mietausfall ${pf0(p.rvac)}, Miete und Kosten steigen mit der Inflation, Abschreibung ${eur(p.rafaE)} pro Jahr, Grenzsteuersatz ${pf0(p.rtax)}` : ""}. Gerechnet mit 2.000 möglichen Zukünften und deutschen Steuern wie im echten Depot. Modellrechnung, keine Prognose und keine Anlage-, Steuer- oder Rechtsberatung.`;
+    $("qk-res").querySelectorAll("[data-qsc]").forEach(b => b.addEventListener("click", () => qkScen(b.dataset.qsc)));
+    $("qk-ass").textContent = `Fest im Hintergrund, änderbar unter „Ausführlich“: ${p.home ? "die Hälfte der frei werdenden Kreditrate wird gespart".replace("die Hälfte", p.fp === 0.5 ? "die Hälfte" : pf0(p.fp)) + "; " : ""}${p.rOn ? `vermietete Immobilie nur als Zufluss, ohne Verkauf, Mietausfall ${pf0(p.rvac)}, Miete und Kosten steigen mit der Inflation, Abschreibung ${eur(p.rafaE)} pro Jahr; ` : ""}Gold, Anleihezelt, Einmalzahlungen und Verkaufsreihenfolge. Gerechnet mit 2.000 möglichen Zukünften und deutschen Steuern wie im echten Depot. Modellrechnung, keine Prognose und keine Anlage-, Steuer- oder Rechtsberatung.`;
+  }
+  // Markt umschalten, ohne eigene Renditen zu verlieren
+  const OWNK = ["re", "rb", "rc", "rg", "ve", "vb", "vg"];
+  function qkScen(k) {
+    if (k === "e") { if (S.own) { OWNK.forEach(id => { setV(id, S.own[id]); showNum(id); }); S.own = null; } setScen("e"); }
+    else { if (!SCEN[S.scen] && !S.own) S.own = Object.fromEntries(OWNK.map(id => [id, gv(id)])); setScen(k); OWNK.forEach(id => { try { showNum(id); } catch (e) {} }); }
+    syncAll(); syncQk(); schedule();
   }
   hookRender = () => { if (view === "quick") syncQk(); };
   function qgo(n) { qs = Math.max(1, Math.min(QN, n)); syncQk(); schedule(); window.scrollTo({ top: 0, behavior: "smooth" }); }
@@ -1106,10 +1108,19 @@ if ($("wiz")) {
   $("qk-back").addEventListener("click", () => qgo(qs - 1));
   $("qk-full").addEventListener("click", () => setView("full"));
   document.querySelectorAll("#qk [data-yn] button").forEach(b => b.addEventListener("click", () => { const c = $(b.closest("[data-yn]").dataset.yn); c.checked = b.dataset.v === "1"; c.dispatchEvent(new Event("change", { bubbles: true })); syncAll(); syncQk(); schedule(); }));
-  document.querySelectorAll("[data-qniv]").forEach(b => b.addEventListener("click", () => { setV("pniv", +b.dataset.qniv); showNum("pniv"); syncAll(); syncQk(); schedule(); }));
-  document.querySelectorAll("[data-qgap]").forEach(b => b.addEventListener("click", () => { $("gapOn").checked = true; setV("gapPct", +b.dataset.qgap); showNum("gapPct"); syncAll(); syncQk(); schedule(); }));
+  const qset = (id, x) => { setV(id, x); showNum(id); syncAll(); syncQk(); schedule(); };
+  document.querySelectorAll("[data-qniv]").forEach(b => b.addEventListener("click", () => qset("pniv", +b.dataset.qniv)));
+  document.querySelectorAll("[data-qpkvg]").forEach(b => b.addEventListener("click", () => qset("pkvg", +b.dataset.qpkvg)));
+  document.querySelectorAll("[data-qpg]").forEach(b => b.addEventListener("click", () => qset("pg", +b.dataset.qpg)));
+  document.querySelectorAll("[data-qinf]").forEach(b => b.addEventListener("click", () => qset("inf", +b.dataset.qinf)));
+  document.querySelectorAll("[data-qgap]").forEach(b => b.addEventListener("click", () => {
+    if (b.dataset.qgap === "fix") { $("gapOn").checked = false; } else { $("gapOn").checked = true; setV("gapPct", +b.dataset.qgap); showNum("gapPct"); }
+    syncOutputs(); showNum("net"); syncAll(); syncQk(); schedule();
+  }));
   document.querySelectorAll("[data-qwm]").forEach(b => b.addEventListener("click", () => { const t = document.querySelector(`[data-wmode="${b.dataset.qwm}"]`); if (t) t.click(); syncQk(); schedule(); }));
   $("qk-prof").querySelectorAll("button").forEach(b => b.addEventListener("click", () => { setV("wE", +b.dataset.qp); setV("wC", 5); setV("wG", 0); $("tent").checked = false; followLate(); syncQk(); schedule(); }));
+  $("qk-band-st").addEventListener("click", () => { const t = document.querySelector('[data-stress="none"]'); if (t) t.click(); syncQk(); schedule(); });
+  $("qk-band-inf").addEventListener("click", () => qset("inf", 2));
   setView(view);
 }
 }

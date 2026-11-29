@@ -1,6 +1,10 @@
 # Plan Punkt 4: Ansicht „Einfach“ abschaffen, „Schnell“ ausbauen
 
-Stand 27.11.2026. Noch nichts davon umgesetzt.
+Stand 27.11.2026. **Umgesetzt am 29.11.2026.** Abweichungen bei der Umsetzung:
+- Der Ergebnis-Block heißt „Was, wenn es schlechter läuft?“ (Börse, Inflation, Härtetest).
+- Beispielversion und App rechnen ab Werk zusätzlich mit gesetzlicher Rente (`pOn: true`, 1.650 € aus den Beispielwerten). Mit 100 % vom Netto und ohne Rente wären 2.250 € aus dem Depot nötig gewesen; die Quote wäre von etwa 70 % auf 5 % gefallen. Mit Rente bleibt sie bei etwa 70 %.
+- Die Inflation hängt nicht mehr am Markt-Szenario: `setScen` setzt sie nicht mehr auf 2 %, `matchScen` prüft sie nicht mehr.
+- Gemerkte eigene Renditen liegen in `S.own` (in der App mitgespeichert); bei „Vorsichtig“ wird gegen sie verglichen.
 
 ## Ziel
 - Oben nur noch „Schnell“ und „Ausführlich“. `#wiz`, `#wz-pre` und der Code für „Einfach“ (`syncWiz`, `go`, Handler `data-wpg`/`data-wniv`/`data-wpkvg`, Abfragen auf `"easy"`) entfallen.

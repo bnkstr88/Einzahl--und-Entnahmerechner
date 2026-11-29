@@ -29,14 +29,14 @@ with sync_playwright() as p:
       for W in WIDTHS:
         pg=b.new_page(viewport={'width':W,'height':900})
         pg.goto('file://'+__import__('os').getcwd()+'/'+f); pg.wait_for_timeout(2500)
-        for view in ['quick','easy','full']:
+        for view in ['quick','full']:
             pg.click(f'[data-view={view}]'); pg.wait_for_timeout(1500)
-            steps = range(1,6) if view=='quick' else range(1,9) if view=='easy' else [0]
+            steps = range(1,6) if view=='quick' else [0]
             for s in steps:
                 if view=='quick': pg.evaluate(f'(()=>{{const b=document.querySelector("[data-qgo=\'{s}\']"); if(b) b.click();}})()')
-                if view=='easy': pg.evaluate(f'(()=>{{const b=document.querySelector("#wiz [data-go=\'{s}\']"); if(b) b.click();}})()')
+                if view=='quick': pg.evaluate('document.querySelectorAll("#qk details").forEach(d=>d.open=true)')
                 if view=='full': pg.evaluate('document.querySelectorAll("details").forEach(d=>d.open=true)')
-                pg.wait_for_timeout(4500 if (view=='quick' and s==5) or (view=='easy' and s>=8) or view=='full' else 400)
+                pg.wait_for_timeout(4500 if (view=='quick' and s==5) or view=='full' else 400)
                 r=pg.evaluate(JS)
                 for x in r['splits']: allsplits.add(f'{W} {view}{s}: {x}')
                 for k in r['pairs']: allpairs.add(k)

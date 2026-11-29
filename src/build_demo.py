@@ -5,7 +5,7 @@ for k, v in DEMO.items():
     h, n = re.subn(r'(id="%s" [^>]*value=")[^"]*(")' % k, r'\g<1>%s\g<2>' % v, h); assert n == 1, k
     u, n = re.subn(r'(\b%s: )[0-9.]+(,)' % k, r'\g<1>%s\g<2>' % v, u, count=1); assert n == 1, k
 h = h.replace('<title>Anspar- und Entnahmerechner</title>', '<title>Anspar- und Entnahmerechner (Beispiel)</title>')
-a = '    <div class="toggle viewsw three"'
+a = '    <div class="toggle viewsw" role="group"'
 assert h.count(a) == 1
 h = h.replace(a, '    <p class="demo-note">Mit erfundenen Beispielwerten. Trag deine eigenen Zahlen ein.</p>\n' + a)
 h = h.replace('@media (prefers-reduced-motion: reduce)', '.demo-note { margin: 10px 0 0 !important; font-size: 0.9rem; font-weight: 600; color: var(--accent) !important; }\n@media (prefers-reduced-motion: reduce)', 1)
