@@ -76,7 +76,8 @@ header p { margin: 0; color: var(--muted); max-width: 70ch; }
 .numw { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--accent); white-space: nowrap; }
 .num { width: 7.2em; font: inherit; font-size: 16px; font-weight: 700; color: var(--accent); text-align: right; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; background: var(--surface); font-variant-numeric: tabular-nums; min-height: 40px; }
 .num.s { width: 4.6em; }
-#qk .ctl-head { flex-wrap: wrap; row-gap: 6px; } #qk .ctl-head .numw { margin-left: auto; }
+.ctl-head { flex-wrap: wrap; row-gap: 6px; } .ctl-head > label, .ctl-head > .lbl { flex: 1 1 7.5em; min-width: 0; } .ctl-head .numw { margin-left: auto; }
+.numx { flex: 1 0 100%; margin-top: -4px; text-align: right; font-size: 0.86rem; font-weight: 600; color: var(--accent); font-variant-numeric: tabular-nums; }
 /* Schnell: bekannte Werte nur als Zahlenfeld, Regler nur für Schätzungen und Ausprobieren */
 #qk #age0, #qk #inc0, #qk #cap, #qk #contrib, #qk #pens, #qk #ppkv0, #qk #ktg, #qk #debt, #qk #lz, #qk #lzb, #qk #lrate, #qk #lshare, #qk #lsond, #qk #lsshare, #qk #rv, #qk #rdebt, #qk #rrate, #qk #rrent, #qk #rkost, #qk #rlz, #qk #rlzb, #qk #hv, #qk #hshare, #qk #net { display: none; }
 #qk .ctl:has(> input#age0) > .ctl-head, #qk .ctl:has(> input#inc0) > .ctl-head, #qk .ctl:has(> input#cap) > .ctl-head, #qk .ctl:has(> input#contrib) > .ctl-head, #qk .ctl:has(> input#pens) > .ctl-head, #qk .ctl:has(> input#ppkv0) > .ctl-head, #qk .ctl:has(> input#ktg) > .ctl-head, #qk .ctl:has(> input#debt) > .ctl-head, #qk .ctl:has(> input#lz) > .ctl-head, #qk .ctl:has(> input#lzb) > .ctl-head, #qk .ctl:has(> input#lrate) > .ctl-head, #qk .ctl:has(> input#lshare) > .ctl-head, #qk .ctl:has(> input#lsond) > .ctl-head, #qk .ctl:has(> input#lsshare) > .ctl-head, #qk .ctl:has(> input#rv) > .ctl-head, #qk .ctl:has(> input#rdebt) > .ctl-head, #qk .ctl:has(> input#rrate) > .ctl-head, #qk .ctl:has(> input#rrent) > .ctl-head, #qk .ctl:has(> input#rkost) > .ctl-head, #qk .ctl:has(> input#rlz) > .ctl-head, #qk .ctl:has(> input#rlzb) > .ctl-head, #qk .ctl:has(> input#hv) > .ctl-head, #qk .ctl:has(> input#hshare) > .ctl-head, #qk .ctl:has(> input#net) > .ctl-head { align-items: center; }
@@ -2112,11 +2113,13 @@ function syncOutputs() {
   const fixW = gv("wC") + gv("wG");
   ["tPeak", "tLate"].forEach(id => { $(id).max = 100 - fixW; if (gv(id) > 100 - fixW) setV(id, 100 - fixW); });
   ranges.forEach(showNum);
-  $("dfloor-u").textContent = "% · " + fmts.dfloor(gv("dfloor"));
+  // Abgeleiteter Betrag in eigener Zeile unter dem Feld, damit Beschriftung und Feld nebeneinander passen
+  const numX = (id, t) => { let x = $(id + "-x"); if (!x) { x = document.createElement("span"); x.id = id + "-x"; x.className = "numx"; $(id + "-n").closest(".numw").after(x); } x.textContent = t; };
+  numX("dfloor", "= " + fmts.dfloor(gv("dfloor")));
   { const rO = gv("lrate") * gv("lshare") / 100, sO = gv("lsond") * gv("lsshare") / 100;
-    $("lsshare-u").textContent = "% · " + eur(sO) + " im Jahr";
-    $("fp-u").textContent = "% · " + eur(rO * gv("fp") / 100) + " im Monat";
-    $("fpS-u").textContent = "% · " + eur(sO * gv("fpS") / 100) + " im Jahr"; }
+    numX("lsshare", "= " + eur(sO) + " im Jahr");
+    numX("fp", "= " + eur(rO * gv("fp") / 100) + " im Monat");
+    numX("fpS", "= " + eur(sO * gv("fpS") / 100) + " im Jahr"); }
   const e = gv("wE"), c = gv("wC"), g = gv("wG"), b = Math.round((100 - e - c - g) * 10) / 10;
   $("mx-e").style.width = e + "%"; $("mx-b").style.width = b + "%"; $("mx-c").style.width = c + "%"; $("mx-g").style.width = g + "%";
   $("mixl").innerHTML = `<span><i class="dot" style="background:var(--eq)"></i>Aktien <b>${nf1.format(e)} %</b></span><span><i class="dot" style="background:var(--bd)"></i>Anleihen <b>${nf1.format(b)} %</b></span><span><i class="dot" style="background:var(--mm)"></i>Geldmarkt <b>${nf1.format(c)} %</b></span>` + (g > 0 ? `<span><i class="dot" style="background:var(--gd)"></i>Gold <b>${nf1.format(g)} %</b></span>` : "");
@@ -2970,7 +2973,7 @@ window.addEventListener("pagehide", appSave);
 /* ---------- App: neue Version erkennen ---------- */
 // Beim Öffnen und jedes Mal, wenn die App wieder in den Vordergrund kommt: Gibt es eine neuere Version, Eingaben sichern und neu laden.
 // Pro Version höchstens einmal je Sitzung, damit eine noch nicht überall verteilte Version keine Schleife auslöst.
-const APPV = "9ae6d464a3";
+const APPV = "2d69c4d12e";
 async function appCheck() {
   try {
     const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return;

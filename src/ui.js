@@ -251,11 +251,13 @@ function syncOutputs() {
   const fixW = gv("wC") + gv("wG");
   ["tPeak", "tLate"].forEach(id => { $(id).max = 100 - fixW; if (gv(id) > 100 - fixW) setV(id, 100 - fixW); });
   ranges.forEach(showNum);
-  $("dfloor-u").textContent = "% · " + fmts.dfloor(gv("dfloor"));
+  // Abgeleiteter Betrag in eigener Zeile unter dem Feld, damit Beschriftung und Feld nebeneinander passen
+  const numX = (id, t) => { let x = $(id + "-x"); if (!x) { x = document.createElement("span"); x.id = id + "-x"; x.className = "numx"; $(id + "-n").closest(".numw").after(x); } x.textContent = t; };
+  numX("dfloor", "= " + fmts.dfloor(gv("dfloor")));
   { const rO = gv("lrate") * gv("lshare") / 100, sO = gv("lsond") * gv("lsshare") / 100;
-    $("lsshare-u").textContent = "% · " + eur(sO) + " im Jahr";
-    $("fp-u").textContent = "% · " + eur(rO * gv("fp") / 100) + " im Monat";
-    $("fpS-u").textContent = "% · " + eur(sO * gv("fpS") / 100) + " im Jahr"; }
+    numX("lsshare", "= " + eur(sO) + " im Jahr");
+    numX("fp", "= " + eur(rO * gv("fp") / 100) + " im Monat");
+    numX("fpS", "= " + eur(sO * gv("fpS") / 100) + " im Jahr"); }
   const e = gv("wE"), c = gv("wC"), g = gv("wG"), b = Math.round((100 - e - c - g) * 10) / 10;
   $("mx-e").style.width = e + "%"; $("mx-b").style.width = b + "%"; $("mx-c").style.width = c + "%"; $("mx-g").style.width = g + "%";
   $("mixl").innerHTML = `<span><i class="dot" style="background:var(--eq)"></i>Aktien <b>${nf1.format(e)} %</b></span><span><i class="dot" style="background:var(--bd)"></i>Anleihen <b>${nf1.format(b)} %</b></span><span><i class="dot" style="background:var(--mm)"></i>Geldmarkt <b>${nf1.format(c)} %</b></span>` + (g > 0 ? `<span><i class="dot" style="background:var(--gd)"></i>Gold <b>${nf1.format(g)} %</b></span>` : "");
