@@ -1090,7 +1090,7 @@ if ($("qk")) {
     $("qm-2").textContent = `Steuer ${S.ptm === "auto" ? "nach Tarif" : pn(gv("ptax"))} · Rente steigt ${pn(gv("pg"))} pro Jahr` + (S.kvm === "pkv" ? "" : ` · KV ${pn(gv("pkv"))}`);
     $("qm-3").textContent = `Anschlusszins ${pn(gv("lz2"))} · Hauswert ${eurR(gv("hv"))}, dir gehören ${gv("hshare")} %`;
     $("qm-4").textContent = `Zins ${pn(gv("rlz"))} für ${yrs(gv("rlzb"))} · Kosten ${eur(gv("rkost"))} im Monat · Steuersatz ${gv("rtax")} %`;
-    $("qm-5").textContent = `bis ${gv("age1")} · Kosten ${pn(gv("ter"))}` + (gv("xtra") > 0 ? ` · ${eur(gv("xtra"))} extra bis ${gv("xAge")}` : "") + (S.wmode === "dyn" ? ` · Mindestrate ${gv("dfloor")} %` : "");
+    $("qm-5").textContent = `Auszahlalter (aktuell ${gv("age1")} Jahre), Kosten (aktuell ${pn(gv("ter"))})` + (gv("xtra") > 0 ? `, Extra (aktuell ${eur(gv("xtra"))} bis ${gv("xAge")})` : "") + (S.wmode === "dyn" ? `, Mindestrate (aktuell ${gv("dfloor")} %)` : "");
     $("qm-st").textContent = S.stress === "none" ? "Kein Test" : `Aktiv: ${STRESS[S.stress].name}, ${WHEN_TXT[S.when]}`;
   }
   function syncQk() {
