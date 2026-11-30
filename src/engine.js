@@ -106,9 +106,11 @@ const LU = [0, 1, 2, 3].map(() => new Float64Array(LMAX));
 const LB = [0, 1, 2, 3].map(() => new Float64Array(LMAX));
 
 // Tilgungsplan: monatliche Rate, Sondertilgung am Jahresende; liefert Zahlungen je Jahr und Restschuld zu Jahresbeginn (nominal)
+// LR: davon Rate, LS: davon Sondertilgung. Sondertilgungen enden mit dem Start der Entnahme (das Depot tilgt nicht zusätzlich)
 // DV (optional): Zinsabweichung des Pfads; dann gilt bei jeder Anschlussfinanzierung (alle 10 Jahre nach der Zinsbindung) der Zins des Pfads
 function loanPlan(p, Y, saleY, DV) {
-  const LP = new Float64Array(Y), DEBT = new Float64Array(Y + 1), XP = new Float64Array(Y);
+  const LP = new Float64Array(Y), LR = new Float64Array(Y), LS = new Float64Array(Y), DEBT = new Float64Array(Y + 1), XP = new Float64Array(Y);
+  const sEnd = p.loanOnly || p.retAge == null || p.age0 == null ? Infinity : Math.max(0, p.retAge - p.age0);
   let d = p.home || p.loanOnly ? p.debt : 0, payoff = d > 0 ? null : 0; DEBT[0] = d;
   // Nach der Zinsbindung gilt der Anschlusszins (bei 2 % Inflation; bei mehr Inflation entsprechend höher). Die Rate bleibt gleich,
   // reicht sie nicht für Zins plus 1 % Tilgung, steigt sie darauf
@@ -123,11 +125,12 @@ function loanPlan(p, Y, saleY, DV) {
       const pm = Math.min(d * (1 + zi / 12), rate); d = d * (1 + zi / 12) - pm; paid += pm; XP[y] += Math.max(0, pm - p.lrate);
       if (d <= 1e-6 && payoff == null) payoff = y + (mo + 1) / 12;
     }
-    if (d > 1e-6 && p.lsond > 0) { const sd = Math.min(d, p.lsond); d -= sd; paid += sd; if (d <= 1e-6 && payoff == null) payoff = y + 1; }
+    LR[y] = paid;
+    if (d > 1e-6 && p.lsond > 0 && y < sEnd) { const sd = Math.min(d, p.lsond); d -= sd; paid += sd; LS[y] = sd; if (d <= 1e-6 && payoff == null) payoff = y + 1; }
     if (d < 1e-6) d = 0;
     LP[y] = paid; DEBT[y + 1] = d;
   }
-  return { LP, DEBT, payoff, XP, rate2: rate };
+  return { LP, LR, LS, DEBT, payoff, XP, rate2: rate, sEnd };
 }
 
 // Gesetzliche Rente: Brutto laut Renteninformation (heutige Werte), steigt jährlich um pg; netto nach Kranken-/Pflegeversicherung
@@ -222,6 +225,49 @@ function rentalFlows(p, Y, L, rsY, X, D, XT, RY, out) {
   return det;
 }
 
+// Gehalt und Sparrate je Jahr, pro Monat in heutiger Kaufkraft. Das Netto folgt der letzten Gehaltsstufe (Betrag, den man heute
+// dafür bekäme) und wächst um sg (bei 2 % Inflation, 2 % = Kaufkraft bleibt). Die Sparrate behält ihre Kaufkraft; vom Mehrverdienst
+// gegenüber heute kommt der Anteil sx dazu, bei weniger Netto geht er ab (nie unter 0)
+function salaryPath(p, Y) {
+  const NR = new Float64Array(Y), SR = new Float64Array(Y);
+  const g = (1 + (p.sg == null ? 0.02 : p.sg)) / 1.02, n0 = p.inc0 || 0, sx = p.sx || 0;
+  const st = (p.steps || []).slice().sort((a, b) => a.y - b.y);
+  let lvl = n0, k = 0;
+  for (let y = 0; y < Y; y++) {
+    while (k < st.length && st[k].y <= y) lvl = st[k++].net;
+    NR[y] = lvl * Math.pow(g, y);
+    SR[y] = Math.max(0, p.contrib + sx * (NR[y] - n0));
+  }
+  return { NR, SR };
+}
+// Eigene Kreditzahlungen und frei werdendes Geld (nominal, pro Jahr) aus einem Tilgungsplan
+function loanShares(p) {
+  const sh = p.home ? (p.lshare == null ? 1 : p.lshare) : 1, ss = p.home ? (p.lsshare == null ? sh : p.lsshare) : 1;
+  const fpR = p.fp == null ? 1 : p.fp, fpS = p.fpS == null ? fpR : p.fpS, on = p.home && p.debt > 0;
+  return { sh, ss, fpR, fpS, rateFull: on ? p.lrate * 12 * sh : 0, sotiFull: on ? p.lsond * ss : 0 };
+}
+function freedOf(L, y, K) {
+  const r = Math.max(0, K.rateFull - L.LR[y] * K.sh), s = Math.max(0, (y < L.sEnd ? K.sotiFull : 0) - L.LS[y] * K.ss);
+  return { r, s, saved: K.fpR * r + K.fpS * s };
+}
+// Ziel im Alter („Rentenlücke schließen“): was im letzten Jahr vor der Entnahme zum Leben bleibt, in heutiger Kaufkraft:
+// Netto − Sparrate − was noch an den Kredit geht − was von der frei gewordenen Rate und Sondertilgung gespart wird.
+// Kreditbeträge zählen mit ihrem Euro-Betrag, so wie sie heute im Budget stehen
+function gapBase(p) {
+  const Y = Math.max(1, p.age1 - p.age0), RY = Math.max(0, p.retAge - p.age0), ys = Math.max(0, Math.min(RY, Y) - 1);
+  const SP = salaryPath(p, Math.max(Y, ys + 1)), net = RY > 0 ? SP.NR[ys] : p.inc0 || 0, sav = RY > 0 ? SP.SR[ys] : 0;
+  const o = { ys, age: p.age0 + ys, RY, net, sav, pay: 0, saved: 0, savedR: 0, savedS: 0, rate: 0, soti: 0, payoff: null, paidBefore: false };
+  if (p.home && p.debt > 0) {
+    const L = loanPlan(p, Y, Infinity), K = loanShares(p), f = freedOf(L, ys, K), D = 12;
+    o.payoff = L.payoff; o.paidBefore = L.payoff != null && L.payoff <= RY && RY > 0;
+    o.pay = (L.LR[ys] * K.sh + L.LS[ys] * K.ss - L.XP[ys] * K.sh) / D;
+    if (RY > 0) { o.saved = f.saved / D; o.savedR = K.fpR * f.r / D; o.savedS = K.fpS * f.s / D; }
+    o.rate = K.rateFull / D; o.soti = K.sotiFull / D;
+  }
+  o.base = Math.max(0, o.net - o.sav - o.pay - o.saved);
+  return o;
+}
+
 function simulate(p, lite) {
   const Y = Math.max(1, p.age1 - p.age0), RY = Math.max(0, p.retAge - p.age0);
   const W = []; for (let y = 0; y < Y; y++) W.push(weightsAt(p, p.age0 + y));
@@ -234,18 +280,20 @@ function simulate(p, lite) {
   // Eigenes Haus und einmalige Zahlungen (Beträge in heutiger Kaufkraft, Kredit nominal)
   const FIN = new Float64Array(Y), FOUT = new Float64Array(Y); let saleY = Infinity;
   (p.flows || []).forEach(f => { if (f.y < 0 || f.y >= Y) return; if (f.type === "sale") { if (p.home && f.y < saleY) saleY = f.y; } else if (f.type === "in") FIN[f.y] += f.amt; else FOUT[f.y] += f.amt; });
-  // Eigene Anteile: sh an Rate und Sondertilgung (Zahlungen), ho am Haus (Hauswert, Restschuld im Vermögen, Verkaufserlös)
-  const sh = p.home ? (p.lshare == null ? 1 : p.lshare) : 1, ho = p.home ? (p.hshare == null ? 1 : p.hshare) : 1;
-  const payAll = p.home && p.debt > 0 ? (p.lrate * 12 + p.lsond) * sh : 0;
+  // Eigene Anteile: sh an der Rate, ss an der Sondertilgung (Zahlungen), ho am Haus (Hauswert, Restschuld im Vermögen, Verkaufserlös)
+  const LK = loanShares(p), sh = LK.sh, ss = LK.ss, ho = p.home ? (p.hshare == null ? 1 : p.hshare) : 1;
+  // Sparrate je Jahr (nominal bei 2 % Inflation, pro Monat); ohne Gehaltsangaben wie früher mit fester Steigerung cg
+  const SRN = new Float64Array(Y);
+  if (p.sg == null) for (let y = 0; y < Y; y++) SRN[y] = p.contrib * Math.pow(1 + (p.cg || 0), y);
+  else { const SP = salaryPath(p, Y); for (let y = 0; y < Y; y++) SRN[y] = SP.SR[y] * Math.pow(1.02, y); }
   const LN0 = loanPlan(p, Y, saleY);   // Plan bei durchschnittlichen Zinsen (für Anzeigen)
   // Kredit je Pfad: ändert sich nur, wenn eine Anschlussfinanzierung in den Zeitraum fällt
   const pathLoan = p.model === "r" && p.home && p.debt > 0 && (p.lzb == null ? Infinity : p.lzb) < Y;
   let LN, LP, DEBT; const FREED = new Float64Array(Y);
   const setLoan = L => {
     LN = L; LP = L.LP; DEBT = L.DEBT;
-    for (let y = 0; y < LP.length; y++) LP[y] *= sh;
+    for (let y = 0; y < Y; y++) { FREED[y] = y < saleY ? freedOf(L, y, LK).saved : 0; LP[y] = L.LR[y] * sh + L.LS[y] * ss; }
     for (let y = 0; y < DEBT.length; y++) DEBT[y] *= ho;
-    for (let y = 0; y < Y; y++) FREED[y] = y < saleY ? Math.max(0, payAll - LP[y]) * (p.fp == null ? 1 : p.fp) : 0;
   };
   setLoan(LN0);
   const HR = new Float64Array(Y + 1); for (let y = 0; y <= Y; y++) HR[y] = p.home && y <= saleY ? p.hv * ho * Math.pow(1 + p.hg, y) : 0;
@@ -320,7 +368,7 @@ function simulate(p, lite) {
     for (let y = 0; y < Y; y++) {
       const age = p.age0 + y, w = W[y], retired = y >= RY;
       if (retired && y === RY) { st.base = p.net * defl; const t = total(); st.iwr = t > 0 ? Math.max(0, st.base - PI[y]) * 12 / t : 0; }
-      let cashIn = (retired ? 0 : p.contrib * 12 * Math.pow(1 + p.cg, y) * CX[y] + FREED[y] - LN.XP[y] * sh + (p.rOn ? RCF[y] : 0)) + FIN[y] * defl;
+      let cashIn = (retired ? 0 : SRN[y] * 12 * CX[y] + FREED[y] - LN.XP[y] * sh + (p.rOn ? RCF[y] : 0)) + FIN[y] * defl;
       let cashNeed = (retired ? LP[y] : 0) + FOUT[y] * defl;
       // Liegt die Netto-Rente über dem Wunsch, ist die ganze Rente Einkommen; das Depot zahlt dann nichts
       // Extra für die aktiven Jahre (heutige Kaufkraft, bis zum gewählten Alter) kommt zur Rate dazu
@@ -409,7 +457,10 @@ function simulateN(p, lite, n) { const o = N; N = Math.max(100, Math.min(NMAX, n
 // Stellschrauben: grob mit 500 Zukünften suchen, Treffer mit allen 2.000 bestätigen (und falls nötig nachschärfen)
 function leverData(p, when) {
   const offOf = o => o.retAge != null ? { off: when === "start" ? 0 : when === "pre5" ? Math.max(0, o.retAge - 5 - p.age0) : Math.max(0, o.retAge - p.age0) } : {};
-  const sim = (o, n) => simulateN(Object.assign({}, p, o, offOf(o)), true, n).success;
+  // Mit „Rentenlücke schließen“ folgt das Ziel im Alter der Änderung (mehr Sparen heißt weniger Konsum, später heißt anderes Jahr)
+  const gl = p.gapLink, tOf = o => gl ? Math.max(100, Math.round(gapBase(Object.assign({}, p, o)).base * gl.pct / 100 / 50) * 50) : null;
+  const withT = o => gl && ("contrib" in o || "retAge" in o) ? Object.assign({}, o, { net: tOf(o) }) : o;
+  const sim = (o, n) => { const q = withT(o); return simulateN(Object.assign({}, p, q, offOf(q)), true, n).success; };
   const GREEN = 0.8, COARSE = 500, base = sim({}, NMAX), items = [];
   if (base >= GREEN) {
     const roomy = base >= 0.995, T = [];
@@ -417,28 +468,27 @@ function leverData(p, when) {
       const nn = Math.round(p.net * 1.1 / 50) * 50; T.push(["net", nn, { net: nn }]);
       if (p.retAge - 2 > p.age0) T.push(["earlier", 2, { retAge: p.retAge - 2 }]);
       const cm = Math.min(100, p.contrib);
-      T.push(["contribMinus", cm, p.gapLink ? { contrib: p.contrib - cm, net: Math.max(100, Math.round((p.gapLink.base + cm) * p.gapLink.pct / 100 / 50) * 50) } : { contrib: p.contrib - cm }]);
+      T.push(["contribMinus", cm, { contrib: p.contrib - cm }]);
     } else {
-      T.push(["contrib", 100, p.gapLink ? { contrib: p.contrib + 100, net: Math.max(100, Math.round(Math.max(0, p.gapLink.base - 100) * p.gapLink.pct / 100 / 50) * 50) } : { contrib: p.contrib + 100 }]);
+      T.push(["contrib", 100, { contrib: p.contrib + 100 }]);
       if (p.wmode === "fix") T.push(["dyn", 0, { wmode: "dyn" }]);
       if (p.retAge + 2 < p.age1) T.push(["later", 2, { retAge: p.retAge + 2, pAge: Math.max(p.pAge, p.retAge + 2) }]);
       const nn = Math.round(p.net * 0.9 / 50) * 50; T.push(["net", nn, { net: nn }]);
     }
-    T.forEach(([k, v, o]) => items.push({ k, v, s: sim(o, NMAX), ok: true }));
+    T.forEach(([k, v, o]) => items.push({ k, v, s: sim(o, NMAX), ok: true, t: withT(o).net }));
     return { mode: roomy ? "roomy" : "green", base, items };
   }
   if (p.wmode === "fix") { const s = sim({ wmode: "dyn" }, NMAX); items.push({ k: "dyn", v: 0, s, ok: s >= GREEN }); }
   if (p.retAge > p.age0) {
     // Mit „Rentenlücke schließen“ sinkt das Ziel, wenn mehr gespart wird (weniger Konsum heute)
-    const gl = p.gapLink, tgt = a => Math.max(100, Math.round(Math.max(0, gl.base - a) * gl.pct / 100 / 50) * 50);
-    const at = (a, n) => sim(gl ? { contrib: p.contrib + a, net: tgt(a) } : { contrib: p.contrib + a }, n);
+    const at = (a, n) => sim({ contrib: p.contrib + a }, n);
     let lo = 0, hi = 0, ls = base;
     for (let a = 100; a <= 6400; a *= 2) { const s = at(a, COARSE); if (s >= GREEN) { hi = a; break; } lo = a; ls = s; }
     if (hi) {
       while (hi - lo > 25) { const m = Math.round((lo + hi) / 50) * 25; if (m <= lo || m >= hi) break; if (at(m, COARSE) >= GREEN) hi = m; else lo = m; }
       let s = at(hi, NMAX), k = 0; while (s < GREEN && k++ < 6) { hi += 25; s = at(hi, NMAX); }
-      items.push({ k: "contrib", v: hi, s, ok: s >= GREEN });
-    } else items.push({ k: "contrib", v: 6400, s: at(6400, NMAX), ok: false });
+      items.push({ k: "contrib", v: hi, s, ok: s >= GREEN, t: tOf({ contrib: p.contrib + hi }) });
+    } else items.push({ k: "contrib", v: 6400, s: at(6400, NMAX), ok: false, t: tOf({ contrib: p.contrib + 6400 }) });
   }
   const maxY = Math.min(10, p.age1 - p.retAge - 2);
   if (maxY >= 1) {

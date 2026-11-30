@@ -202,6 +202,9 @@ body.has-rbar { padding-bottom: 76px; }
 .flow .num { width: 6.6em; }
 .flow .num:disabled { opacity: 0.7; }
 @media (max-width: 400px) { .flow { grid-template-columns: minmax(0, 1fr) auto; } .flow .numw:last-of-type { grid-column: 1 / -1; justify-self: end; } }
+.srow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.srow .hint { flex-basis: 100%; }
+.srow .hint:empty { display: none; }
 .loanbox { margin: 0; font-size: 0.86rem; background: var(--surface-2); border-radius: 9px; padding: 9px 12px; }
 .loanbox:empty { display: none; }
 .chart .parea { fill: var(--muted); fill-opacity: 0.16; stroke: none; }
@@ -290,6 +293,17 @@ details.qk-more > .wz-body, details.qk-more > div { margin-top: 14px; }
 .wz-res h3 { margin: 0 0 10px; }
 
 h1, h2, h3, summary .t, label, .fact .l { text-wrap: balance; }
+/* ⓘ-Erklärungen */
+.ib { appearance: none; -webkit-appearance: none; position: relative; display: inline-grid; place-items: center; width: 19px; height: 19px; margin: 0 0 0 6px; padding: 0; vertical-align: 1px; border-radius: 50%; border: 1.5px solid var(--muted); background: transparent; color: var(--muted); font: italic 700 12px/1 Georgia, "Times New Roman", serif; cursor: pointer; }
+.ib::before { content: "i"; }
+.ib::after { content: ""; position: absolute; inset: -12px; }
+.ib:hover { border-color: var(--accent); color: var(--accent); }
+.ib[aria-expanded="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.ib:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ibox { display: grid; gap: 6px; background: var(--surface-2); border-left: 3px solid var(--accent); border-radius: 0 9px 9px 0; padding: 10px 12px; font-size: 0.86rem; color: var(--muted); }
+.ibox p { margin: 0; max-width: 70ch; }
+.ibox b { color: var(--ink); font-weight: 700; }
+.check .ibox { grid-column: 1 / -1; }
 p, .hint, li, .fact .s { text-wrap: pretty; }
 </style>
 </head>
@@ -308,7 +322,7 @@ p, .hint, li, .fact .s { text-wrap: pretty; }
   <div id="qk" hidden>
     <div class="wz-prog"><nav class="wz-dots qk-dots" aria-label="Schritte"><button type="button" data-qgo="1" aria-label="Schritt 1: Heute"><i>1</i><span>Heute</span></button><button type="button" data-qgo="2" aria-label="Schritt 2: Rente"><i>2</i><span>Rente</span></button><button type="button" data-qgo="3" aria-label="Schritt 3: Haus"><i>3</i><span>Haus</span></button><button type="button" data-qgo="4" aria-label="Schritt 4: Plan"><i>4</i><span>Plan</span></button><button type="button" data-qgo="5" aria-label="Ergebnis"><i>✓</i><span>Ergebnis</span></button></nav><span id="qk-n"></span></div>
     <section class="panel wz-step qk-step" data-qstep="1"><h2>Wo stehst du heute?</h2><p class="lead">Vier Zahlen reichen für den Schnellcheck.</p><div class="wz-body" data-els="age0,inc0,cap,contrib"></div>
-      <details class="more qk-more"><summary>Mehr Angaben<span class="qm-s" id="qm-1"></span></summary><div class="wz-body" data-els="cg"></div></details></section>
+      <details class="more qk-more"><summary>Mehr Angaben<span class="qm-s" id="qm-1"></span></summary><div class="wz-body" data-els="sg,sx,#sal-box"></div></details></section>
     <section class="panel wz-step qk-step" data-qstep="2"><h2>Bekommst du eine gesetzliche Rente?</h2><p class="lead">Den Betrag findest du in deiner Renteninformation.</p>
       <div class="pick" data-yn="pOn"><button type="button" data-v="1"><strong>Ja</strong><span>Rente einrechnen</span></button><button type="button" data-v="0"><strong>Nein</strong><span>nur das Depot rechnen</span></button></div>
       <div class="wz-body" data-qif="pOn">
@@ -327,9 +341,9 @@ p, .hint, li, .fact .s { text-wrap: pretty; }
           <div class="wz-body" data-els="pkv"></div>
         </div></details>
       </div></section>
-    <section class="panel wz-step qk-step" data-qstep="3"><h2>Hast du ein Haus mit Kredit?</h2><p class="lead">Wichtig ist, wann der Kredit abbezahlt ist und was das bis dahin kostet.</p>
+    <section class="panel wz-step qk-step" data-qstep="3"><h2>Hast du ein Haus mit Kredit?</h2><p class="lead">Wichtig ist, wann der Kredit abbezahlt ist und was du danach mit dem frei werdenden Geld machst.</p>
       <div class="pick" data-yn="home"><button type="button" data-v="1"><strong>Ja</strong><span>Kredit einrechnen</span></button><button type="button" data-v="0"><strong>Nein</strong><span>ohne Kredit</span></button></div>
-      <div class="wz-body" data-qif="home"><div class="wz-body" data-els="debt,lz,lzb,lrate,lshare,lsond,#loan-h"></div>
+      <div class="wz-body" data-qif="home"><div class="wz-body" data-els="#why-q,debt,lz,lzb,lrate,lshare,lsond,lsshare,fp,fpS,#loan-h"></div>
         <details class="more qk-more"><summary>Mehr Angaben<span class="qm-s" id="qm-3"></span></summary><div class="wz-body" data-els="lz2,hv,hshare"></div></details></div>
       <h3 style="margin:8px 0 0">Hast du eine vermietete Immobilie?</h3>
       <div class="pick" data-yn="rOn"><button type="button" data-v="1"><strong>Ja</strong><span>Miete und Kredit einrechnen</span></button><button type="button" data-v="0"><strong>Nein</strong><span>ohne</span></button></div>
@@ -337,10 +351,10 @@ p, .hint, li, .fact .s { text-wrap: pretty; }
         <details class="more qk-more"><summary>Mehr Angaben<span class="qm-s" id="qm-4"></span></summary><div class="wz-body" data-els="rlz,rlzb,rkost,rtax"></div></details></div></section>
     <section class="panel wz-step qk-step" data-qstep="4"><h2>Dein Plan</h2><p class="lead">Ab wann, wie viel und wie du anlegst.</p>
       <div class="wz-body" data-els="retAge"></div><p class="hint" id="qra-h" style="margin-top:-10px"></p>
-      <div class="ctl"><span class="lbl" id="qgap-l">Wie viel brauchst du im Alter?</span><div class="seg four" role="group" aria-labelledby="qgap-l"><button type="button" data-qgap="100">100&nbsp;%<br><small>vom Netto</small></button><button type="button" data-qgap="120">120&nbsp;%<br><small>vom Netto</small></button><button type="button" data-qgap="150">150&nbsp;%<br><small>vom Netto</small></button><button type="button" data-qgap="fix">Betrag<br><small>fest in €</small></button></div><p class="hint" id="qgap-h"></p></div>
+      <div class="ctl"><span class="lbl" id="qgap-l">Wie viel brauchst du im Alter?</span><div class="seg four" role="group" aria-labelledby="qgap-l"><button type="button" data-qgap="100">100&nbsp;%<br><small>vom Netto</small></button><button type="button" data-qgap="120">120&nbsp;%<br><small>vom Netto</small></button><button type="button" data-qgap="150">150&nbsp;%<br><small>vom Netto</small></button><button type="button" data-qgap="fix">Betrag<br><small>fest in €</small></button></div><p class="hint" id="qgap-h"></p></div>
       <div class="wz-body" id="qk-net" data-els="net"></div>
       <div class="ctl"><span class="lbl" id="qwm-l">Kannst du in schlechten Börsenjahren etwas weniger ausgeben?</span><div class="seg two" role="group" aria-labelledby="qwm-l"><button type="button" data-qwm="dyn">Ja, flexibel</button><button type="button" data-qwm="fix">Nein, fest</button></div><p class="hint" id="qwm-h"></p></div>
-      <div class="ctl"><span class="lbl">Wie legst du an?</span><div class="pick" id="qk-prof"><button type="button" data-qp="30"><strong>Vorsichtig</strong><span>30 % Aktien</span></button><button type="button" data-qp="60"><strong>Ausgewogen</strong><span>60 % Aktien</span></button><button type="button" data-qp="90"><strong>Mutig</strong><span>90 % Aktien</span></button></div><p class="hint" id="qp-h"></p></div>
+      <div class="ctl"><span class="lbl" id="qp-l">Wie legst du an?</span><div class="pick" id="qk-prof"><button type="button" data-qp="30"><strong>Vorsichtig</strong><span>30 % Aktien</span></button><button type="button" data-qp="60"><strong>Ausgewogen</strong><span>60 % Aktien</span></button><button type="button" data-qp="90"><strong>Mutig</strong><span>90 % Aktien</span></button></div><p class="hint" id="qp-h"></p></div>
       <details class="more qk-more"><summary>Mehr Angaben<span class="qm-s" id="qm-5"></span></summary><div class="wz-body">
         <div class="wz-body" data-els="age1,xtra,xAge,ter"></div>
         <div class="wz-body" id="qk-dfl" data-els="dfloor"></div>
@@ -367,11 +381,22 @@ p, .hint, li, .fact .s { text-wrap: pretty; }
         <summary><span class="t">Ansparen</span><span class="sum" id="sum-ansparen"></span></summary>
         <div class="gin">
         <div class="ctl"><div class="ctl-head"><label for="age0">Dein Alter heute</label><output id="age0-o" for="age0"></output></div><input type="range" id="age0" min="18" max="80" step="1" value="41"></div>
-        <div class="ctl"><div class="ctl-head"><label for="inc0">Dein Netto heute</label><output id="inc0-o" for="inc0"></output></div><input type="range" id="inc0" min="0" max="15000" step="50" value="2600"><p class="hint">Pro Monat, was heute auf dem Konto ankommt. Daraus ergibt sich dein Ziel im Alter, wenn du es als Anteil vom heutigen Netto angibst.</p></div>
+        <div class="ctl"><div class="ctl-head"><label for="inc0">Dein Netto heute</label><output id="inc0-o" for="inc0"></output></div><input type="range" id="inc0" min="0" max="15000" step="50" value="2600"><p class="hint">Pro Monat, was heute auf dem Konto ankommt.</p></div>
         <div class="ctl"><div class="ctl-head"><label for="cap">Schon angelegt</label><output id="cap-o" for="cap"></output></div><input type="range" id="cap" min="0" max="2000000" step="5000" value="65000"></div>
         <div class="ctl" id="gain0-c"><div class="ctl-head"><label for="gain0">Davon bisheriger Gewinn</label><output id="gain0-o" for="gain0"></output></div><input type="range" id="gain0" min="0" max="80" step="5" value="25"><p class="hint">Wichtig für die Steuer beim späteren Verkauf.</p></div>
-        <div class="ctl"><div class="ctl-head"><label for="contrib">Sparrate pro Monat</label><output id="contrib-o" for="contrib"></output></div><input type="range" id="contrib" min="0" max="5000" step="25" value="350"><p class="hint">Bleibt in Euro gleich. Mit 2 % Steigerung hält sie etwa ihre Kaufkraft.</p></div>
-        <div class="ctl"><div class="ctl-head"><label for="cg">Sparrate steigt pro Jahr um</label><output id="cg-o" for="cg"></output></div><input type="range" id="cg" min="0" max="5" step="0.5" value="0"><p class="hint">Bei 2 % Inflation. 0 %: Die Rate bleibt in Euro gleich und verliert an Kaufkraft. Ist die Inflation höher, steigen Gehalt und Rate entsprechend mit.</p></div>
+        <div class="ctl"><div class="ctl-head"><label for="contrib">Sparrate pro Monat</label><output id="contrib-o" for="contrib"></output></div><input type="range" id="contrib" min="0" max="5000" step="25" value="350"><p class="hint">Heute, ohne Sondertilgung. Behält ihre Kaufkraft.</p></div>
+        <div class="ctl"><div class="ctl-head"><label for="sg">Gehalt steigt pro Jahr um</label><output id="sg-o" for="sg"></output></div><input type="range" id="sg" min="0" max="6" step="0.25" value="2"><p class="hint">Bei 2 % Inflation. 2 %: Dein Netto behält seine Kaufkraft.</p></div>
+        <div class="ctl"><div class="ctl-head"><label for="sx">Vom Mehrverdienst sparst du</label><output id="sx-o" for="sx"></output></div><input type="range" id="sx" min="0" max="100" step="5" value="50"><p class="hint">Was du später mehr verdienst als heute, kommt zu diesem Teil zur Sparrate dazu.</p></div>
+        <div id="sal-box" style="display:grid;gap:14px">
+          <div class="check"><input type="checkbox" id="stepsOn"><label for="stepsOn">Gehaltsänderungen</label><p class="hint">Teilzeit, wieder Vollzeit, Elternzeit, Beförderung.</p></div>
+          <div class="subctl" id="steps-c" hidden>
+            <p class="hint">Netto pro Monat, das du heute dafür bekämst. Die Gehaltssteigerung kommt automatisch dazu.</p>
+            <div class="srow" id="s1"><span class="numw"><span class="u">ab</span><input class="num s" id="s1-a" type="text" inputmode="numeric" autocomplete="off" aria-label="Alter bei Gehaltsstufe 1"><span class="u">Jahren</span></span><span class="numw"><input class="num" id="s1-v" type="text" inputmode="numeric" autocomplete="off" aria-label="Netto ab Gehaltsstufe 1 in Euro"><span class="u">€ netto</span></span><p class="hint" id="s1-h"></p></div>
+            <div class="srow" id="s2"><span class="numw"><span class="u">ab</span><input class="num s" id="s2-a" type="text" inputmode="numeric" autocomplete="off" aria-label="Alter bei Gehaltsstufe 2"><span class="u">Jahren</span></span><span class="numw"><input class="num" id="s2-v" type="text" inputmode="numeric" autocomplete="off" aria-label="Netto ab Gehaltsstufe 2 in Euro"><span class="u">€ netto</span></span><p class="hint" id="s2-h"></p></div>
+            <div class="srow" id="s3"><span class="numw"><span class="u">ab</span><input class="num s" id="s3-a" type="text" inputmode="numeric" autocomplete="off" aria-label="Alter bei Gehaltsstufe 3"><span class="u">Jahren</span></span><span class="numw"><input class="num" id="s3-v" type="text" inputmode="numeric" autocomplete="off" aria-label="Netto ab Gehaltsstufe 3 in Euro"><span class="u">€ netto</span></span><p class="hint" id="s3-h"></p></div>
+          </div>
+          <p class="loanbox" id="sal-h"></p>
+        </div>
       </div>
       </details>
 
@@ -381,7 +406,7 @@ p, .hint, li, .fact .s { text-wrap: pretty; }
         <div class="ctl"><div class="ctl-head"><label for="retAge">Entnahme ab</label><output id="retAge-o" for="retAge"></output></div><input type="range" id="retAge" min="18" max="85" step="1" value="67"></div>
         <div class="ctl"><div class="ctl-head"><label for="age1">Das Geld soll reichen bis</label><output id="age1-o" for="age1"></output></div><input type="range" id="age1" min="20" max="100" step="1" value="95"></div>
         <div class="ctl"><div class="ctl-head"><label for="net" id="net-l">Entnahme pro Monat</label><output id="net-o" for="net"></output></div><input type="range" id="net" min="100" max="8000" step="50" value="900"><p class="hint" id="net-h">Nach Steuern, zusätzlich zur gesetzlichen Rente, in heutiger Kaufkraft.</p></div>
-        <div class="ctl"><div class="ctl-head"><label for="xtra">Zusätzlich in den aktiven Jahren</label><output id="xtra-o" for="xtra"></output></div><input type="range" id="xtra" min="0" max="3000" step="50" value="0"><p class="hint">Pro Monat, etwa für Reisen und Hobbys, in heutiger Kaufkraft. Kommt bis zum Alter darunter zum Einkommen dazu.</p></div>
+        <div class="ctl"><div class="ctl-head"><label for="xtra">Zusätzlich in den aktiven Jahren</label><output id="xtra-o" for="xtra"></output></div><input type="range" id="xtra" min="0" max="3000" step="50" value="0"><p class="hint">Pro Monat, etwa für Reisen und Hobbys.</p></div>
         <div class="ctl" id="xAge-c"><div class="ctl-head"><label for="xAge">Zusätzlich bis</label><output id="xAge-o" for="xAge"></output></div><input type="range" id="xAge" min="50" max="100" step="1" value="75"></div>
         <div class="ctl">
           <span class="lbl" id="wm-l">Soll sich die Rate anpassen dürfen?</span>
@@ -410,10 +435,10 @@ p, .hint, li, .fact .s { text-wrap: pretty; }
       <details class="grp" id="sec-rente">
         <summary><span class="t">Gesetzliche Rente</span><span class="sum" id="sum-rente"></span></summary>
         <div class="gin">
-          <div class="ctl"><div class="ctl-head"><label for="pens">Rente laut Renteninformation</label><output id="pens-o" for="pens"></output></div><input type="range" id="pens" min="0" max="5000" step="25" value="1650"><p class="hint">Brutto pro Monat, in heutigen Werten ohne künftige Erhöhungen, so wie in der Renteninformation.</p></div>
-          <div class="ctl"><div class="ctl-head"><label for="pAge">Rente ab</label><output id="pAge-o" for="pAge"></output></div><input type="range" id="pAge" min="60" max="75" step="1" value="67"><p class="hint">Liegt der Rentenbeginn nach dem Start der Entnahme, überbrückt das Depot die Zeit dazwischen allein.</p></div>
-          <div class="ctl"><div class="ctl-head"><label for="pg">Rentensteigerung pro Jahr</label><output id="pg-o" for="pg"></output></div><input type="range" id="pg" min="0" max="4" step="0.25" value="2"><p class="hint">Gilt ab heute bis zum Rentenbeginn und danach, bei 2 % Inflation. Ist die Inflation höher, steigt die Rente mit einem Jahr Verzögerung entsprechend mehr. 2 % heißt: Die Rente behält ihre Kaufkraft.</p></div>
-          <div class="ctl"><div class="ctl-head"><label for="pniv">Rentenniveau bei Rentenbeginn</label><output id="pniv-o" for="pniv"></output></div><input type="range" id="pniv" min="40" max="50" step="0.5" value="48"><p class="hint">Heute 48 %, festgeschrieben bis 2031. Die Rentenversicherung erwartet danach bis 2040 etwa 46,4 %. Weniger heißt: Deine Rente fällt im Verhältnis niedriger aus als in der Renteninformation.</p></div>
+          <div class="ctl"><div class="ctl-head"><label for="pens">Rente laut Renteninformation</label><output id="pens-o" for="pens"></output></div><input type="range" id="pens" min="0" max="5000" step="25" value="1650"><p class="hint">Brutto pro Monat, ohne Rentenanpassungen, wie in der Renteninformation.</p></div>
+          <div class="ctl"><div class="ctl-head"><label for="pAge">Rente ab</label><output id="pAge-o" for="pAge"></output></div><input type="range" id="pAge" min="60" max="75" step="1" value="67"></div>
+          <div class="ctl"><div class="ctl-head"><label for="pg">Rentensteigerung pro Jahr</label><output id="pg-o" for="pg"></output></div><input type="range" id="pg" min="0" max="4" step="0.25" value="2"><p class="hint">Bei 2 % Inflation. 2 %: Die Rente behält ihre Kaufkraft.</p></div>
+          <div class="ctl"><div class="ctl-head"><label for="pniv">Rentenniveau bei Rentenbeginn</label><output id="pniv-o" for="pniv"></output></div><input type="range" id="pniv" min="40" max="50" step="0.5" value="48"><p class="hint">Heute 48 %, festgeschrieben bis 2031.</p></div>
           <div class="ctl" id="ptm-c">
             <span class="lbl" id="ptm-l">Steuer auf die Rente</span>
             <div class="seg two" role="group" aria-labelledby="ptm-l">
@@ -422,25 +447,25 @@ p, .hint, li, .fact .s { text-wrap: pretty; }
             </div>
             <p class="hint" id="ptm-h"></p>
           </div>
-          <div class="ctl" id="tg-c"><div class="ctl-head"><label for="tg">Steuertarif steigt pro Jahr um</label><output id="tg-o" for="tg"></output></div><input type="range" id="tg" min="0" max="4" step="0.25" value="2"><p class="hint">So stark wachsen Grundfreibetrag und Tarifgrenzen bei 2 % Inflation; bei mehr Inflation entsprechend mehr. Steigt die Rente schneller, wird ein größerer Teil besteuert.</p></div>
-          <div class="ctl" id="ptax-c"><div class="ctl-head"><label for="ptax">Steuersatz im Alter</label><output id="ptax-o" for="ptax"></output></div><input type="range" id="ptax" min="0" max="45" step="1" value="20"><p class="hint">Durchschnittlicher Satz auf den steuerpflichtigen Teil. Wie viel davon steuerpflichtig ist, rechnet der Rechner nach dem Jahr des Rentenbeginns aus.</p></div>
+          <div class="ctl" id="tg-c"><div class="ctl-head"><label for="tg">Steuertarif steigt pro Jahr um</label><output id="tg-o" for="tg"></output></div><input type="range" id="tg" min="0" max="4" step="0.25" value="2"><p class="hint">Grundfreibetrag und Tarifgrenzen, bei 2 % Inflation.</p></div>
+          <div class="ctl" id="ptax-c"><div class="ctl-head"><label for="ptax">Steuersatz im Alter</label><output id="ptax-o" for="ptax"></output></div><input type="range" id="ptax" min="0" max="45" step="1" value="20"><p class="hint">Auf den steuerpflichtigen Teil der Rente.</p></div>
           <div class="ctl" id="kvm-c"><span class="lbl" id="kvm-l">Krankenversicherung im Alter</span>
             <div class="seg two" role="group" aria-labelledby="kvm-l"><button type="button" data-kvm="gkv">Gesetzlich</button><button type="button" data-kvm="pkv">Privat</button></div></div>
-          <div class="ctl" id="pkv-c"><div class="ctl-head"><label for="pkv">Kranken- und Pflegeversicherung</label><output id="pkv-o" for="pkv"></output></div><input type="range" id="pkv" min="0" max="25" step="0.05" value="12.35"><div class="ctl-eur"><label for="pkvE">Das sind heute im Monat</label><span class="numw"><input class="num" id="pkvE" type="text" inputmode="numeric" autocomplete="off"><span class="u">€</span></span></div><p class="hint" id="pkv-h">Pflichtversichert 2026: 7,3 % plus halber Zusatzbeitrag (im Schnitt 1,45 %) plus Pflege 3,6 %, kinderlos 4,2 %. Der Euro-Betrag ergibt sich aus der Rente; du kannst ihn auch selbst eintragen, etwa bei freiwilliger Versicherung.</p></div>
+          <div class="ctl" id="pkv-c"><div class="ctl-head"><label for="pkv">Kranken- und Pflegeversicherung</label><output id="pkv-o" for="pkv"></output></div><input type="range" id="pkv" min="0" max="25" step="0.05" value="12.35"><div class="ctl-eur"><label for="pkvE">Das sind heute im Monat</label><span class="numw"><input class="num" id="pkvE" type="text" inputmode="numeric" autocomplete="off"><span class="u">€</span></span></div><p class="hint">Pflichtversichert 2026 etwa 12,35 %, kinderlos 12,95 %.</p></div>
           <div class="subctl" id="pkv-priv" hidden>
-            <div class="ctl"><div class="ctl-head"><label for="ppkv0">PKV-Beitrag heute</label><output id="ppkv0-o" for="ppkv0"></output></div><input type="range" id="ppkv0" min="0" max="2000" step="10" value="700"><p class="hint">Pro Monat gesamt, wie er heute an die PKV geht, mit Pflege und mit dem Anteil deines Arbeitgebers. Den gesetzlichen 10-%-Zuschlag rechnet der Rechner selbst heraus.</p></div>
-            <div class="ctl"><div class="ctl-head"><label for="ktg">davon fällt mit der Rente weg</label><output id="ktg-o" for="ktg"></output></div><input type="range" id="ktg" min="0" max="500" step="5" value="0"><p class="hint">Krankentagegeld, Beiträge für Kinder und der Beitrag für einen Beitragsentlastungstarif. Steht in deiner Beitragsübersicht.</p></div>
-            <div class="ctl"><div class="ctl-head"><label for="bel">Beitragsentlastung ab Rente</label><output id="bel-o" for="bel"></output></div><input type="range" id="bel" min="0" max="500" step="5" value="0"><p class="hint">Falls du einen Beitragsentlastungstarif hast: der Betrag, um den er den Beitrag im Alter senkt.</p></div>
-            <div class="ctl"><div class="ctl-head"><label for="pkvg">PKV-Beitrag steigt pro Jahr</label><output id="pkvg-o" for="pkvg"></output></div><input type="range" id="pkvg" min="0" max="6" step="0.25" value="3.5"><p class="hint">Laut PKV-Verband stiegen die Beiträge je Versicherten von 2006 bis 2026 im Schnitt um 3,4 % pro Jahr. Gilt bei 2 % Inflation; bei mehr Inflation steigt der Beitrag entsprechend mehr.</p></div>
+            <div class="ctl"><div class="ctl-head"><label for="ppkv0">PKV-Beitrag heute</label><output id="ppkv0-o" for="ppkv0"></output></div><input type="range" id="ppkv0" min="0" max="2000" step="10" value="700"><p class="hint">Pro Monat gesamt, mit Pflege und Arbeitgeberanteil.</p></div>
+            <div class="ctl"><div class="ctl-head"><label for="ktg">davon fällt mit der Rente weg</label><output id="ktg-o" for="ktg"></output></div><input type="range" id="ktg" min="0" max="500" step="5" value="0"><p class="hint">Krankentagegeld, Kinder, Beitragsentlastungstarif.</p></div>
+            <div class="ctl"><div class="ctl-head"><label for="bel">Beitragsentlastung ab Rente</label><output id="bel-o" for="bel"></output></div><input type="range" id="bel" min="0" max="500" step="5" value="0"><p class="hint">Falls du einen Beitragsentlastungstarif hast.</p></div>
+            <div class="ctl"><div class="ctl-head"><label for="pkvg">PKV-Beitrag steigt pro Jahr</label><output id="pkvg-o" for="pkvg"></output></div><input type="range" id="pkvg" min="0" max="6" step="0.25" value="3.5"><p class="hint">Bei 2 % Inflation.</p></div>
             <p class="loanbox" id="pkv-h"></p>
           </div>
           <p class="loanbox" id="pens-h"></p>
-          <div class="check" id="gapOn-c"><input type="checkbox" id="gapOn" checked><label for="gapOn">Rentenlücke schließen</label><p class="hint">Das Wunscheinkommen im Alter ergibt sich dann aus deinem heutigen Netto. Das Depot soll die Lücke zur Rente füllen.</p></div>
+          <div class="check" id="gapOn-c"><input type="checkbox" id="gapOn" checked><label for="gapOn">Rentenlücke schließen</label><p class="hint">Dein Ziel im Alter ergibt sich aus dem, was du vor der Rente zum Leben hast.</p></div>
           <div class="subctl" id="gap-c" hidden>
-            <div class="ctl"><div class="ctl-head"><label for="gapPct">Anteil, den du im Alter brauchst</label><output id="gapPct-o" for="gapPct"></output></div><input type="range" id="gapPct" min="50" max="300" step="5" value="100"><p class="hint">Bezogen auf dein Netto ohne Sparrate, und ohne Kreditrate, wenn der Kredit vor der Entnahme abbezahlt ist. Über 100 %, wenn du im Alter mehr ausgeben willst.</p></div>
+            <div class="ctl"><div class="ctl-head"><label for="gapPct">Anteil, den du im Alter brauchst</label><output id="gapPct-o" for="gapPct"></output></div><input type="range" id="gapPct" min="50" max="300" step="5" value="100"><p class="hint">100 % hält den Lebensstandard.</p></div>
             <p class="loanbox" id="gap-h"></p>
           </div>
-          <div class="check incl"><input type="checkbox" id="pOn" checked><label for="pOn">Mit einbeziehen</label><p class="hint">Dann wird „Entnahme pro Monat“ zum gewünschten Netto-Einkommen aus Rente und Depot zusammen. Das Depot deckt nur noch die Lücke.</p></div>
+          <div class="check incl"><input type="checkbox" id="pOn" checked><label for="pOn">Mit einbeziehen</label><p class="hint">Rente und Depot zusammen ergeben dein Einkommen.</p></div>
         </div>
       </details>
 
@@ -465,9 +490,9 @@ p, .hint, li, .fact .s { text-wrap: pretty; }
             <button type="button" data-band="5">ab ±5 Pkt.</button>
             <button type="button" data-band="10">ab ±10 Pkt.</button>
           </div>
-          <p class="hint">Sparraten und Entnahmen gleichen zuerst aus. Verkauft wird erst bei größerer Abweichung; das kostet Steuern.</p>
+          <p class="hint">Sparraten und Entnahmen gleichen zuerst aus.</p>
         </div>
-        <div class="check"><input type="checkbox" id="tent"><label for="tent">Anleihezelt</label><p class="hint">Um den Rentenbeginn mehr Anleihen. Versicherung gegen einen Crash genau dann; kostet sonst Rendite und Steuern. In der Forschung umstritten.</p></div>
+        <div class="check"><input type="checkbox" id="tent"><label for="tent">Anleihezelt</label><p class="hint">Um den Rentenbeginn mehr Anleihen.</p></div>
         <div class="subctl" id="tent-c" hidden>
           <div class="ctl"><div class="ctl-head"><label for="tUp">Aufbau beginnt</label><output id="tUp-o" for="tUp"></output></div><input type="range" id="tUp" min="0" max="20" step="1" value="10"></div>
           <div class="ctl"><div class="ctl-head"><label for="tPeak">Aktien zum Rentenbeginn</label><output id="tPeak-o" for="tPeak"></output></div><input type="range" id="tPeak" min="0" max="100" step="5" value="40"></div>
@@ -489,17 +514,21 @@ p, .hint, li, .fact .s { text-wrap: pretty; }
         <summary><span class="t">Eigenes Haus</span><span class="sum" id="sum-haus"></span></summary>
         <div class="gin">
         <div id="home-c" style="display:grid;gap:14px">
+          <p class="loanbox" id="why-f"><strong>Warum fragt der Rechner nach dem Kredit?</strong> Solange du den Kredit abzahlst, geht die Rate von deinem Netto ab, und gespart wird nur, was übrig bleibt. Ist er abbezahlt, wird die Rate frei: Was du davon sparen willst, fließt ab dann zusätzlich ins Depot, und im Alter brauchst du weniger, weil weder Miete noch Rate anfällt. Läuft der Kredit bis in die Rente, muss das Depot die Rate mittragen. Kurz: Je früher der Kredit weg ist, desto länger sparst du mehr und desto weniger musst du später entnehmen.</p>
           <div class="ctl"><div class="ctl-head"><label for="debt">Restschuld heute</label><output id="debt-o" for="debt"></output></div><input type="range" id="debt" min="0" max="1000000" step="5000" value="285000"></div>
           <div class="ctl"><div class="ctl-head"><label for="lz">Sollzins</label><output id="lz-o" for="lz"></output></div><input type="range" id="lz" min="0" max="8" step="0.01" value="3.4"></div>
           <div class="ctl"><div class="ctl-head"><label for="lzb">Zinsbindung noch</label><output id="lzb-o" for="lzb"></output></div><input type="range" id="lzb" min="0" max="30" step="1" value="10"></div>
-          <div class="ctl"><div class="ctl-head"><label for="lz2">Zins danach</label><output id="lz2-o" for="lz2"></output></div><input type="range" id="lz2" min="0" max="10" step="0.1" value="4.5"><p class="hint">Anschlusszins nach der Zinsbindung, im Durchschnitt bei 2 % Inflation; ist sie höher, steigt er entsprechend. Im realistischen Modell gilt alle 10 Jahre der Zins der jeweiligen Zukunft. Die Rate bleibt gleich, solange sie für Zins und 1 % Tilgung reicht.</p></div>
+          <div class="ctl"><div class="ctl-head"><label for="lz2">Zins danach</label><output id="lz2-o" for="lz2"></output></div><input type="range" id="lz2" min="0" max="10" step="0.1" value="4.5"><p class="hint">Im Schnitt, bei 2 % Inflation.</p></div>
           <div class="ctl"><div class="ctl-head"><label for="lrate">Rate pro Monat</label><output id="lrate-o" for="lrate"></output></div><input type="range" id="lrate" min="0" max="6000" step="25" value="1350"><p class="hint">Wie im Kreditvertrag; bleibt in Euro gleich.</p></div>
-          <div class="ctl"><div class="ctl-head"><label for="lshare">Dein Anteil an Rate und Sondertilgung</label><output id="lshare-o" for="lshare"></output></div><input type="range" id="lshare" min="0" max="100" step="5" value="50"><p class="hint">Zahlen zwei Personen den Kredit, trägst du nur diesen Teil der Rate und der Sondertilgung. Derselbe Anteil gilt für die frei werdende Rate nach dem Kreditende. Wem wie viel vom Haus gehört, stellst du beim Hauswert ein.</p></div>
-          <div class="ctl"><div class="ctl-head"><label for="lsond">Sondertilgung pro Jahr</label><output id="lsond-o" for="lsond"></output></div><input type="range" id="lsond" min="0" max="50000" step="500" value="2000"></div>
-          <div class="ctl"><div class="ctl-head"><label for="fp">Nach dem Kreditende ins Depot</label><output id="fp-o" for="fp"></output></div><input type="range" id="fp" min="0" max="100" step="5" value="50"><p class="hint">Anteil von Rate und Sondertilgung, der nach dem Kreditende zusätzlich gespart wird.</p></div>
+          <div class="ctl"><div class="ctl-head"><label for="lshare">Dein Anteil an der Rate</label><output id="lshare-o" for="lshare"></output></div><input type="range" id="lshare" min="0" max="100" step="5" value="50"><p class="hint">Zahlen zwei Personen den Kredit, trägst du nur diesen Teil.</p></div>
+          <div class="ctl"><div class="ctl-head"><label for="lsond">Sondertilgung pro Jahr, gesamt</label><output id="lsond-o" for="lsond"></output></div><input type="range" id="lsond" min="0" max="50000" step="500" value="2000"><p class="hint">Endet mit dem Start der Entnahme.</p></div>
+          <div class="ctl"><div class="ctl-head"><label for="lsshare">Davon zahlst du</label><output id="lsshare-o" for="lsshare"></output></div><input type="range" id="lsshare" min="0" max="100" step="5" value="50"></div>
+          <div class="ctl"><div class="ctl-head"><label for="fp">Frei werdende Rate: davon ins Depot</label><output id="fp-o" for="fp"></output></div><input type="range" id="fp" min="0" max="100" step="5" value="50"><p class="hint">Nach dem Kreditende. Den Rest gibst du aus.</p></div>
+          <div class="ctl"><div class="ctl-head"><label for="fpS">Frei werdende Sondertilgung: davon ins Depot</label><output id="fpS-o" for="fpS"></output></div><input type="range" id="fpS" min="0" max="100" step="5" value="100"><p class="hint">Nach dem Kreditende. Den Rest gibst du aus.</p></div>
           <p class="loanbox" id="loan-h"></p>
+          <p class="loanbox" id="why-q" hidden><strong>Warum fragt der Rechner nach dem Kredit?</strong> Solange du den Kredit abzahlst, geht die Rate von deinem Netto ab, und gespart wird nur, was übrig bleibt. Ist er abbezahlt, wird die Rate frei: Was du davon sparen willst, fließt ab dann zusätzlich ins Depot, und im Alter brauchst du weniger, weil weder Miete noch Rate anfällt. Läuft der Kredit bis in die Rente, muss das Depot die Rate mittragen. Kurz: Je früher der Kredit weg ist, desto länger sparst du mehr und desto weniger musst du später entnehmen.</p>
           <div class="ctl"><div class="ctl-head"><label for="hv">Hauswert heute</label><output id="hv-o" for="hv"></output></div><input type="range" id="hv" min="0" max="3000000" step="10000" value="420000"></div>
-          <div class="ctl"><div class="ctl-head"><label for="hshare">Dein Anteil am Haus</label><output id="hshare-o" for="hshare"></output></div><input type="range" id="hshare" min="0" max="100" step="5" value="50"><p class="hint">Wie viel vom Haus dir gehört, etwa laut Grundbuch. Zählt für Hauswert und Restschuld im Gesamtvermögen und für den Erlös bei einem Verkauf. Unabhängig davon, wer wie viel der Rate zahlt.</p></div>
+          <div class="ctl"><div class="ctl-head"><label for="hshare">Dein Anteil am Haus</label><output id="hshare-o" for="hshare"></output></div><input type="range" id="hshare" min="0" max="100" step="5" value="50"><p class="hint">Etwa laut Grundbuch.</p></div>
           <div class="ctl"><div class="ctl-head"><label for="hg">Wertsteigerung über der Inflation</label><output id="hg-o" for="hg"></output></div><input type="range" id="hg" min="-2" max="3" step="0.25" value="0"><p class="hint">0 %: Das Haus behält seine Kaufkraft.</p></div>
           <p class="hint">Mietfreies Wohnen senkt die nötige Entnahme.</p>
           <div class="check"><input type="checkbox" id="flowsOn"><label for="flowsOn">Einmalige Zahlungen</label><p class="hint">Dach, Heizung, Erbe oder Hausverkauf.</p></div>
@@ -529,7 +558,7 @@ p, .hint, li, .fact .s { text-wrap: pretty; }
             </div>
                 </div>
         </div>
-        <div class="check incl"><input type="checkbox" id="home"><label for="home">Mit einbeziehen</label><p class="hint">Kredit, frei werdende Rate und Hauswert fließen in die Rechnung ein. Die Erfolgsquote zählt weiter nur das Depot.</p></div>
+        <div class="check incl"><input type="checkbox" id="home"><label for="home">Mit einbeziehen</label><p class="hint">Kredit, frei werdendes Geld und Hauswert zählen mit.</p></div>
         </div>
       </details>
 
@@ -537,19 +566,19 @@ p, .hint, li, .fact .s { text-wrap: pretty; }
         <summary><span class="t">Vermietete Immobilie</span><span class="sum" id="sum-miete"></span></summary>
         <div class="gin">
         <div style="display:grid;gap:14px">
-          <div class="ctl"><div class="ctl-head"><label for="rv">Marktwert heute</label><output id="rv-o" for="rv"></output></div><input type="range" id="rv" min="0" max="2000000" step="5000" value="300000"><p class="hint">Dein Anteil, wenn dir die Wohnung nicht allein gehört; ebenso bei Restschuld, Rate, Miete und Kosten. Zählt nur fürs Nettovermögen und den Vergleich mit einem Verkauf heute, ohne Schwankung.</p></div>
+          <div class="ctl"><div class="ctl-head"><label for="rv">Marktwert heute</label><output id="rv-o" for="rv"></output></div><input type="range" id="rv" min="0" max="2000000" step="5000" value="300000"><p class="hint">Dein Anteil; ebenso bei Restschuld, Rate, Miete und Kosten.</p></div>
           <div class="ctl"><div class="ctl-head"><label for="rdebt">Restschuld heute</label><output id="rdebt-o" for="rdebt"></output></div><input type="range" id="rdebt" min="0" max="2000000" step="5000" value="200000"></div>
           <div class="ctl"><div class="ctl-head"><label for="rlz">Sollzins</label><output id="rlz-o" for="rlz"></output></div><input type="range" id="rlz" min="0" max="8" step="0.01" value="3.5"></div>
           <div class="ctl"><div class="ctl-head"><label for="rlzb">Zinsbindung noch</label><output id="rlzb-o" for="rlzb"></output></div><input type="range" id="rlzb" min="0" max="30" step="1" value="10"></div>
-          <div class="ctl"><div class="ctl-head"><label for="rrate">Rate pro Monat</label><output id="rrate-o" for="rrate"></output></div><input type="range" id="rrate" min="0" max="10000" step="25" value="1000"><p class="hint">Nach der Zinsbindung gilt der Zins danach aus „Eigenes Haus“, im realistischen Modell schwankend mit dem Zinsniveau der jeweiligen Zukunft.</p></div>
-          <div class="ctl"><div class="ctl-head"><label for="rrent">Kaltmiete pro Monat</label><output id="rrent-o" for="rrent"></output></div><input type="range" id="rrent" min="0" max="10000" step="25" value="1100"><p class="hint">Steigt mit der Inflation. Für Leerstand und Mietausfall zieht der Rechner 4 % ab.</p></div>
-          <div class="ctl"><div class="ctl-head"><label for="rkost">Eigene Kosten pro Monat</label><output id="rkost-o" for="rkost"></output></div><input type="range" id="rkost" min="0" max="2000" step="5" value="190"><p class="hint">Was der Mieter nicht zahlt: Hausgeld ohne Umlagen, Instandhaltung, Verwaltung. Faustwert 15 bis 20 % der Kaltmiete. Steigt mit der Inflation.</p></div>
+          <div class="ctl"><div class="ctl-head"><label for="rrate">Rate pro Monat</label><output id="rrate-o" for="rrate"></output></div><input type="range" id="rrate" min="0" max="10000" step="25" value="1000"><p class="hint">Geht von der Miete ab.</p></div>
+          <div class="ctl"><div class="ctl-head"><label for="rrent">Kaltmiete pro Monat</label><output id="rrent-o" for="rrent"></output></div><input type="range" id="rrent" min="0" max="10000" step="25" value="1100"><p class="hint">Ohne Nebenkosten; steigt mit der Inflation.</p></div>
+          <div class="ctl"><div class="ctl-head"><label for="rkost">Eigene Kosten pro Monat</label><output id="rkost-o" for="rkost"></output></div><input type="range" id="rkost" min="0" max="2000" step="5" value="190"><p class="hint">Hausgeld ohne Umlagen, Instandhaltung, Verwaltung.</p></div>
           <div class="ctl"><div class="ctl-head"><label for="rafaE">Abschreibung pro Jahr</label><output id="rafaE-o" for="rafaE"></output></div><input type="range" id="rafaE" min="0" max="50000" step="100" value="4200"><p class="hint">Steht als AfA in der Anlage V deiner Steuererklärung.</p></div>
           <div class="ctl"><div class="ctl-head"><label for="rbuyY">Kaufjahr</label><output id="rbuyY-o" for="rbuyY"></output></div><input type="range" id="rbuyY" min="1980" max="2026" step="1" value="2020"><p class="hint">Die Abschreibung endet 50 Jahre nach dem Kauf.</p></div>
-          <div class="ctl"><div class="ctl-head"><label for="rtax">Grenzsteuersatz im Berufsleben</label><output id="rtax-o" for="rtax"></output></div><input type="range" id="rtax" min="0" max="50" step="1" value="35"><p class="hint">Mit Soli und Kirchensteuer. Ein Verlust aus der Vermietung senkt deine Lohnsteuer. Ab der Entnahme rechnet der Rechner mit dem Tarif, zusammen mit der gesetzlichen Rente.</p></div>
+          <div class="ctl"><div class="ctl-head"><label for="rtax">Grenzsteuersatz im Berufsleben</label><output id="rtax-o" for="rtax"></output></div><input type="range" id="rtax" min="0" max="50" step="1" value="35"><p class="hint">Mit Soli und Kirchensteuer.</p></div>
           <p class="hint" id="rent-h"></p>
         </div>
-        <div class="check incl"><input type="checkbox" id="rOn"><label for="rOn">Mit einbeziehen</label><p class="hint">Gerechnet wird nur der Zufluss: Miete minus Kosten, Rate und Steuer. Netto heute und Sparrate ohne die Immobilie eingeben. Ein Überschuss fließt ins Depot, eine Zuzahlung kommt aus dem Depot; ab der Entnahme zählt der Überschuss wie eine zweite Rente. Ein Verkauf wird nicht gerechnet.</p></div>
+        <div class="check incl"><input type="checkbox" id="rOn"><label for="rOn">Mit einbeziehen</label><p class="hint">Nur der Zufluss, ohne Verkauf. Netto heute und Sparrate ohne die Immobilie eingeben.</p></div>
         </div>
       </details>
 
@@ -565,20 +594,20 @@ p, .hint, li, .fact .s { text-wrap: pretty; }
           </div>
           <p class="hint" id="scen-h"></p>
         </div>
-        <div class="ctl"><div class="ctl-head"><label for="ter">Kosten pro Jahr</label><output id="ter-o" for="ter"></output></div><input type="range" id="ter" min="0" max="1.5" step="0.05" value="0.3"><p class="hint">Alles zusammen: Fondskosten (TER), Handel im Fonds, Depot und Kaufgebühren. Geht jedes Jahr von der Rendite ab. Breite ETFs beim Neobroker liegen bei etwa 0,2–0,3 %.</p></div>
+        <div class="ctl"><div class="ctl-head"><label for="ter">Kosten pro Jahr</label><output id="ter-o" for="ter"></output></div><input type="range" id="ter" min="0" max="1.5" step="0.05" value="0.3"><p class="hint">Fonds, Depot und Gebühren zusammen.</p></div>
         <details class="adv" id="adv-d">
           <summary>Renditen, Schwankung, Inflation</summary>
           <div class="advin">
             <div class="ctl"><div class="ctl-head"><label for="re">Aktien pro Jahr</label><output id="re-o" for="re"></output></div><input type="range" id="re" min="2" max="10" step="0.25" value="7"></div>
             <div class="ctl"><div class="ctl-head"><label for="rb">Anleihen pro Jahr</label><output id="rb-o" for="rb"></output></div><input type="range" id="rb" min="0" max="6" step="0.25" value="3.75"><p class="hint">Kurze Laufzeiten bringen meist weniger, lange mehr (Zinsstrukturkurve).</p></div>
             <div class="ctl"><div class="ctl-head"><label for="rc">Geldmarkt pro Jahr</label><output id="rc-o" for="rc"></output></div><input type="range" id="rc" min="0" max="5" step="0.25" value="2"></div>
-            <div class="ctl"><div class="ctl-head"><label for="rg">Gold pro Jahr</label><output id="rg-o" for="rg"></output></div><input type="range" id="rg" min="0" max="8" step="0.25" value="3.5"><p class="hint">Langfristig real etwa 0 %; 1971–2025 in Euro 7,5 % im Jahr (ab Ende der Goldbindung).</p></div>
+            <div class="ctl"><div class="ctl-head"><label for="rg">Gold pro Jahr</label><output id="rg-o" for="rg"></output></div><input type="range" id="rg" min="0" max="8" step="0.25" value="3.5"><p class="hint">Langfristig real etwa 0 %.</p></div>
             <div class="ctl"><div class="ctl-head"><label for="ve">Schwankung Aktien</label><output id="ve-o" for="ve"></output></div><input type="range" id="ve" min="5" max="40" step="1" value="16"><p class="hint">Weltweite Aktien schwankten früher um etwa 16 % im Jahr.</p></div>
             <div class="ctl"><div class="ctl-head"><label for="vb">Schwankung Anleihen</label><output id="vb-o" for="vb"></output></div><input type="range" id="vb" min="1" max="12" step="0.5" value="4"><p class="hint">Kurz etwa 2 %, gemischt 4–5 %, lang 8 % und mehr.</p></div>
             <div class="ctl"><div class="ctl-head"><label for="vg">Schwankung Gold</label><output id="vg-o" for="vg"></output></div><input type="range" id="vg" min="5" max="30" step="1" value="15"><p class="hint">Gerechnet unabhängig von Aktien; das macht Gold eher zu gut.</p></div>
-            <div class="ctl"><div class="ctl-head"><label for="inf">Inflation im Durchschnitt</label><output id="inf-o" for="inf"></output></div><input type="range" id="inf" min="0" max="5" step="0.25" value="2"><p class="hint">Alle Renditen und Steigerungen gelten bei 2 % Inflation. Ist sie höher, steigen Zinsen, Geldmarkt, Gold, Rente, PKV und Sparrate mit, Aktien zu drei Vierteln. Was bleibt: Steuer auf Scheingewinne, fester Sparerpauschbetrag, Kreditrate wird real leichter.</p></div>
+            <div class="ctl"><div class="ctl-head"><label for="inf">Inflation im Durchschnitt</label><output id="inf-o" for="inf"></output></div><input type="range" id="inf" min="0" max="5" step="0.25" value="2"><p class="hint">Alle Renditen und Steigerungen gelten bei 2 %.</p></div>
             <div class="ctl">
-              <span class="lbl">Rechenmodell</span>
+              <span class="lbl" id="model-l">Rechenmodell</span>
               <div class="seg two" role="group" aria-label="Rechenmodell">
                 <button type="button" data-model="r">Realistisch</button>
                 <button type="button" data-model="s">Einfach</button>
@@ -607,7 +636,7 @@ p, .hint, li, .fact .s { text-wrap: pretty; }
             <button type="button" data-ks="9">9 %<br><small>übrige</small></button>
           </div>
         </div>
-        <div class="ctl"><div class="ctl-head"><label for="bz">Basiszins für die Vorabpauschale</label><output id="bz-o" for="bz"></output></div><input type="range" id="bz" min="0" max="5" step="0.1" value="3.2"><p class="hint">2026: 3,20 %. Durchschnitt bei 2 % Inflation, bei mehr Inflation entsprechend höher. Im realistischen Modell schwankt er mit dem Zinsniveau der jeweiligen Zukunft.</p></div>
+        <div class="ctl"><div class="ctl-head"><label for="bz">Basiszins für die Vorabpauschale</label><output id="bz-o" for="bz"></output></div><input type="range" id="bz" min="0" max="5" step="0.1" value="3.2"><p class="hint">2026: 3,20 %.</p></div>
       </div>
       </details>
       <button type="button" class="reset" id="reset">Alles zurücksetzen</button>
@@ -755,11 +784,12 @@ p, .hint, li, .fact .s { text-wrap: pretty; }
           <p><strong>Steuern:</strong> 25 % Abgeltungsteuer plus Solidaritätszuschlag, auf Wunsch Kirchensteuer. Bei Aktien-ETFs sind 30 % der Erträge steuerfrei (Teilfreistellung), bei Anleihe- und Geldmarkt-ETFs nichts. Der Sparerpauschbetrag bleibt über alle Jahre gleich hoch und ist dadurch real immer weniger wert. Verluste werden vorgetragen. Jede Sparrate wird als eigener Kauf geführt, damit beim Verkauf der richtige Einstand zählt.</p>
           <p><strong>Vorabpauschale:</strong> Wert zum Jahresanfang × Basiszins × 0,7, höchstens so viel, wie der ETF im Jahr gewonnen hat. Der versteuerte Betrag erhöht den Einstand und mindert so die Steuer beim späteren Verkauf. Nicht berücksichtigt ist die Kürzung im Kaufjahr (ein Zwölftel pro vollem Monat vor dem Kauf). Alle ETFs sind thesaurierend.</p>
           <p><strong>Zweitdepot-Trick:</strong> Im selben Depot gelten immer die ältesten Anteile als zuerst verkauft (§ 20 Abs. 4 Satz 7 EStG). Wer vor dem Verkauf die älteren Anteile in ein zweites Depot überträgt, verkauft im ersten die jüngeren mit weniger Gewinn. Der Übertrag selbst löst keine Steuer aus. Das kostet jedes Jahr etwas Aufwand. Eine Alternative ist, alle paar Jahre einen neuen, gleichwertigen ETF zu besparen.</p>
-          <p><strong>Eigenes Haus:</strong> Der Kredit wird Monat für Monat getilgt, Sondertilgungen am Jahresende. Ist er in der Ansparphase abbezahlt, fließen Rate und Sondertilgung ab dann zusätzlich in den Sparplan. Läuft er in die Entnahme, wird die Rate bis zum Ende zusätzlich aus dem Depot genommen. Beim Hausverkauf fließt der Hauswert abzüglich Restschuld ins Depot; der Verkauf ist steuerfrei, wenn man im Verkaufsjahr und den zwei Jahren davor selbst darin gewohnt hat. Danach fällt Miete an, die in die Entnahme gehört. Der Hauswert entwickelt sich ohne Zufall; er zählt nur ins Gesamtvermögen, nicht in die Erfolgsquote.</p>
+          <p><strong>Gehalt und Sparrate:</strong> Das Netto wächst jedes Jahr um die eingestellte Gehaltssteigerung (bei 2 % Inflation; bei anderer Inflation entsprechend mehr oder weniger). Bei einer Gehaltsstufe gilt ab dem gewählten Alter das eingetragene Netto, also was man heute dafür bekäme, und die Steigerung kommt dazu. Die Sparrate behält ihre Kaufkraft. Was das Netto über dem heutigen liegt, wird zum eingestellten Anteil zusätzlich gespart; liegt es darunter, sinkt die Sparrate um denselben Anteil, aber nie unter 0. Die gesetzliche Rente passt der Rechner nicht an den Gehaltsverlauf an; die Renteninformation geht davon aus, dass man weiter so verdient wie zuletzt.</p>
+          <p><strong>Eigenes Haus:</strong> Der Kredit wird Monat für Monat getilgt, Sondertilgungen am Jahresende und nur bis zum Start der Entnahme. Rate und Sondertilgung haben je einen eigenen Anteil, den du trägst. Ist der Kredit in der Ansparphase abbezahlt, fließt der eingestellte Teil deiner frei gewordenen Rate und, getrennt davon, deiner Sondertilgung ab dann zusätzlich in den Sparplan; den Rest gibst du aus. Läuft der Kredit in die Entnahme, wird deine Rate bis zum Ende zusätzlich aus dem Depot genommen. Beim Hausverkauf fließt der Hauswert abzüglich Restschuld ins Depot; der Verkauf ist steuerfrei, wenn man im Verkaufsjahr und den zwei Jahren davor selbst darin gewohnt hat. Danach fällt Miete an, die in die Entnahme gehört. Der Hauswert entwickelt sich ohne Zufall; er zählt nur ins Gesamtvermögen, nicht in die Erfolgsquote.</p>
           <p><strong>Gold:</strong> Gerechnet wie ein Gold-Wertpapier mit Lieferanspruch (etwa Xetra-Gold). Der Bundesfinanzhof behandelt es wie physisches Gold: Gewinne sind nach mindestens einem Jahr steuerfrei, Verluste zählen dann aber auch nicht. Es ist kein Fonds, also fällt keine Vorabpauschale an. Der Rechner unterstellt, dass Gold immer erst nach über einem Jahr verkauft wird. In den Härtetests laufen die echten Jahresrenditen von Gold in Euro mit (LBMA-Jahresschlusskurse, vor 1999 aus der D-Mark umgerechnet; die Inflationsphase der 1970er in US-Dollar wie die übrigen Werte dort). Achtung: Die meisten Krisen dieser Auswahl waren gute Goldjahre. Der Gegentest „Goldabsturz“ zeigt die andere Seite; die Aktien laufen dort zufällig.</p>
           <p><strong>Anleihezelt, Forschungsstand:</strong> Pfau und Kitces fanden mit US-Daten, dass ein in der Rente steigender Aktienanteil das Risiko senken kann, das Geld zu früh aufzubrauchen. Estrada kam mit Daten aus 19 Ländern über 110 Jahre eher zu festen Quoten; Blanchett fand keinen Verlauf, der für alle am besten ist. Nach Early Retirement Now hilft ein Zelt vor allem, wenn die Börse zum Start teuer bewertet ist; das bildet dieser Rechner nicht ab. Anarkulova, Cederburg und O’Doherty stellen grundsätzlich infrage, dass man mit dem Alter mehr Anleihen halten sollte. Die Studien rechnen meist ohne Steuer; in einem deutschen Depot kostet der Aufbau des Zelts Steuer auf die verkauften Aktiengewinne.</p>
           <p><strong>Modell:</strong> Börsenjahre mit häufigeren Extremjahren, schwankende Inflation und ein Zinsniveau, das mit der halben Inflationsabweichung und eigenen Realzins-Schocks schwankt (etwa ±2 Punkte). Anleihen erhalten den Zins des Vorjahrs und verlieren bei steigendem Zins Kurs, umso mehr, je höher ihre Schwankung ist; Geldmarkt folgt dem Zins, Aktien geben bei steigendem Realzins etwas nach. Basiszins der Vorabpauschale und Anschlusszins der Kredite (alle 10 Jahre neu) folgen demselben Zinsniveau. Rente, PKV-Beitrag, Steuertarif und Sparrate folgen der Inflation des jeweiligen Verlaufs mit einem Jahr Verzögerung. Alle eingestellten Renditen, Zinsen und Steigerungen gelten bei 2 % Inflation; bei höherer Durchschnittsinflation steigen Zinsen, Geldmarkt und Gold voll mit, Aktien zu drei Vierteln.  Die eingestellten Renditen gelten vor Kosten; die Kosten gehen jedes Jahr von allen Anlagen ab. Der Härtetest ersetzt einige Jahre durch echte Werte aus der Vergangenheit (Aktien: MSCI World, Anleihen: deutsche Staatsanleihen bzw. 2022 der breite Euro-Anleihenindex).</p>
-          <p><strong>Gesetzliche Rente:</strong> Die Rente aus der Renteninformation steigt jedes Jahr um die eingestellte Rate. Davon gehen Kranken- und Pflegeversicherung ab und die Steuer auf den steuerpflichtigen Teil. Dieser Besteuerungsanteil hängt vom Jahr des Rentenbeginns ab: 2026 sind es 84 %, jedes Jahr 0,5 Punkte mehr, ab 2058 100 %. Der steuerfreie Rest bleibt als fester Euro-Betrag, Erhöhungen sind voll steuerpflichtig. Mit eingerechneter Rente zählt als Netto-Einkommen Rente plus Depot; liegt die Netto-Rente über dem Wunsch, ist die ganze Rente das Einkommen und das Depot zahlt nichts. Mit „Rentenlücke schließen“ ist das Wunscheinkommen das heutige Netto ohne Sparrate (und ohne Kreditrate, wenn der Kredit vor der Entnahme abbezahlt ist), mal dem gewählten Anteil, in heutiger Kaufkraft. Ein Extra für die aktiven Jahre kommt bis zum gewählten Alter dazu. Beginnt die Entnahme nach dem gewählten Rentenalter, startet die Rente mit der Entnahme, ohne Zuschläge für den späteren Beginn. Beginnt sie vorher, zahlt das Depot die Jahre bis zur Rente allein; bei flexibler Rate bleibt die Rate in diesen Jahren fest, die flexible Regel beginnt mit der Rente und bezieht sich auf den Teil, den das Depot dann noch zahlt. Das Rentenniveau bei Rentenbeginn skaliert die Rente aus der Renteninformation (die mit heute 48 % rechnet) im Verhältnis, 46 % ergeben also 46/48 der Rente. Privat Versicherte geben ihren heutigen Gesamtbeitrag ein: Ohne Krankentagegeld und ohne den gesetzlichen 10-%-Zuschlag (fällt ab 60 weg) wächst er um die eingestellte Rate, abzüglich einer Beitragsentlastung; die Rentenversicherung zahlt einen Zuschuss von 8,75 % der Bruttorente, höchstens die Hälfte des Beitrags. Vereinfacht: Der Zuschlag wird auch auf den Pflegeanteil herausgerechnet. Die Einkommensteuer rechnet der Rechner nach dem Tarif 2026 (Grundtarif, Einzelveranlagung), dessen Grenzen bis zum jeweiligen Jahr um die eingestellte Rate wachsen; abgezogen werden Kranken- und Pflegeversicherung und die Pauschalen von 138 €, dazu kommt gegebenenfalls Kirchensteuer. Wahlweise gilt ein eigener fester Satz. Nicht enthalten: weitere Einkünfte im Alter, Splitting mit einer Partnerrente, Hinterbliebenenrente, keine Abschläge bei früherem Rentenbeginn; die stehen in der Renteninformation.</p>
+          <p><strong>Gesetzliche Rente:</strong> Die Rente aus der Renteninformation steigt jedes Jahr um die eingestellte Rate. Davon gehen Kranken- und Pflegeversicherung ab und die Steuer auf den steuerpflichtigen Teil. Dieser Besteuerungsanteil hängt vom Jahr des Rentenbeginns ab: 2026 sind es 84 %, jedes Jahr 0,5 Punkte mehr, ab 2058 100 %. Der steuerfreie Rest bleibt als fester Euro-Betrag, Erhöhungen sind voll steuerpflichtig. Mit eingerechneter Rente zählt als Netto-Einkommen Rente plus Depot; liegt die Netto-Rente über dem Wunsch, ist die ganze Rente das Einkommen und das Depot zahlt nichts. Mit „Rentenlücke schließen“ ist das Wunscheinkommen das, was im letzten Jahr vor der Entnahme zum Leben bleibt, mal dem gewählten Anteil, in heutiger Kaufkraft: Netto minus Sparrate, minus was dann noch an den Kredit geht, minus was du von der frei gewordenen Rate und Sondertilgung sparst. Was du davon ausgibst, gehört also zum Lebensstandard, den das Depot halten soll. Kreditbeträge zählen mit ihrem Euro-Betrag. Ein Extra für die aktiven Jahre kommt bis zum gewählten Alter dazu. Beginnt die Entnahme nach dem gewählten Rentenalter, startet die Rente mit der Entnahme, ohne Zuschläge für den späteren Beginn. Beginnt sie vorher, zahlt das Depot die Jahre bis zur Rente allein; bei flexibler Rate bleibt die Rate in diesen Jahren fest, die flexible Regel beginnt mit der Rente und bezieht sich auf den Teil, den das Depot dann noch zahlt. Das Rentenniveau bei Rentenbeginn skaliert die Rente aus der Renteninformation (die mit heute 48 % rechnet) im Verhältnis, 46 % ergeben also 46/48 der Rente. Privat Versicherte geben ihren heutigen Gesamtbeitrag ein: Ohne Krankentagegeld und ohne den gesetzlichen 10-%-Zuschlag (fällt ab 60 weg) wächst er um die eingestellte Rate, abzüglich einer Beitragsentlastung; die Rentenversicherung zahlt einen Zuschuss von 8,75 % der Bruttorente, höchstens die Hälfte des Beitrags. Vereinfacht: Der Zuschlag wird auch auf den Pflegeanteil herausgerechnet. Die Einkommensteuer rechnet der Rechner nach dem Tarif 2026 (Grundtarif, Einzelveranlagung), dessen Grenzen bis zum jeweiligen Jahr um die eingestellte Rate wachsen; abgezogen werden Kranken- und Pflegeversicherung und die Pauschalen von 138 €, dazu kommt gegebenenfalls Kirchensteuer. Wahlweise gilt ein eigener fester Satz. Nicht enthalten: weitere Einkünfte im Alter, Splitting mit einer Partnerrente, Hinterbliebenenrente, keine Abschläge bei früherem Rentenbeginn; die stehen in der Renteninformation.</p>
           <p><strong>Ergebnis:</strong> Die Erfolgsquote ist auf 5 Punkte gerundet, weil Annahmen zum Markt sie um 20 Punkte und mehr verschieben; die Spanne zeigt beide Annahmen zum Markt. Die Tabelle „Wie lange muss es reichen?“ nutzt die Sterbetafel 2020/2022 des Statistischen Bundesamts, deren Sterblichkeit um 1 % pro Jahr sinkt (steigende Lebenserwartung); das Risiko zu Lebzeiten gewichtet jede Zukunft, in der das Depot leer wird, mit der Wahrscheinlichkeit, dieses Alter zu erleben.</p>
           <div class="life" id="life"></div>
           <p><strong>Nicht enthalten:</strong> ausschüttende ETFs, Günstigerprüfung, Steueränderungen in der Zukunft. Modellrechnung, keine Prognose und keine Anlageberatung.</p>
@@ -880,9 +910,11 @@ const LU = [0, 1, 2, 3].map(() => new Float64Array(LMAX));
 const LB = [0, 1, 2, 3].map(() => new Float64Array(LMAX));
 
 // Tilgungsplan: monatliche Rate, Sondertilgung am Jahresende; liefert Zahlungen je Jahr und Restschuld zu Jahresbeginn (nominal)
+// LR: davon Rate, LS: davon Sondertilgung. Sondertilgungen enden mit dem Start der Entnahme (das Depot tilgt nicht zusätzlich)
 // DV (optional): Zinsabweichung des Pfads; dann gilt bei jeder Anschlussfinanzierung (alle 10 Jahre nach der Zinsbindung) der Zins des Pfads
 function loanPlan(p, Y, saleY, DV) {
-  const LP = new Float64Array(Y), DEBT = new Float64Array(Y + 1), XP = new Float64Array(Y);
+  const LP = new Float64Array(Y), LR = new Float64Array(Y), LS = new Float64Array(Y), DEBT = new Float64Array(Y + 1), XP = new Float64Array(Y);
+  const sEnd = p.loanOnly || p.retAge == null || p.age0 == null ? Infinity : Math.max(0, p.retAge - p.age0);
   let d = p.home || p.loanOnly ? p.debt : 0, payoff = d > 0 ? null : 0; DEBT[0] = d;
   // Nach der Zinsbindung gilt der Anschlusszins (bei 2 % Inflation; bei mehr Inflation entsprechend höher). Die Rate bleibt gleich,
   // reicht sie nicht für Zins plus 1 % Tilgung, steigt sie darauf
@@ -897,11 +929,12 @@ function loanPlan(p, Y, saleY, DV) {
       const pm = Math.min(d * (1 + zi / 12), rate); d = d * (1 + zi / 12) - pm; paid += pm; XP[y] += Math.max(0, pm - p.lrate);
       if (d <= 1e-6 && payoff == null) payoff = y + (mo + 1) / 12;
     }
-    if (d > 1e-6 && p.lsond > 0) { const sd = Math.min(d, p.lsond); d -= sd; paid += sd; if (d <= 1e-6 && payoff == null) payoff = y + 1; }
+    LR[y] = paid;
+    if (d > 1e-6 && p.lsond > 0 && y < sEnd) { const sd = Math.min(d, p.lsond); d -= sd; paid += sd; LS[y] = sd; if (d <= 1e-6 && payoff == null) payoff = y + 1; }
     if (d < 1e-6) d = 0;
     LP[y] = paid; DEBT[y + 1] = d;
   }
-  return { LP, DEBT, payoff, XP, rate2: rate };
+  return { LP, LR, LS, DEBT, payoff, XP, rate2: rate, sEnd };
 }
 
 // Gesetzliche Rente: Brutto laut Renteninformation (heutige Werte), steigt jährlich um pg; netto nach Kranken-/Pflegeversicherung
@@ -996,6 +1029,49 @@ function rentalFlows(p, Y, L, rsY, X, D, XT, RY, out) {
   return det;
 }
 
+// Gehalt und Sparrate je Jahr, pro Monat in heutiger Kaufkraft. Das Netto folgt der letzten Gehaltsstufe (Betrag, den man heute
+// dafür bekäme) und wächst um sg (bei 2 % Inflation, 2 % = Kaufkraft bleibt). Die Sparrate behält ihre Kaufkraft; vom Mehrverdienst
+// gegenüber heute kommt der Anteil sx dazu, bei weniger Netto geht er ab (nie unter 0)
+function salaryPath(p, Y) {
+  const NR = new Float64Array(Y), SR = new Float64Array(Y);
+  const g = (1 + (p.sg == null ? 0.02 : p.sg)) / 1.02, n0 = p.inc0 || 0, sx = p.sx || 0;
+  const st = (p.steps || []).slice().sort((a, b) => a.y - b.y);
+  let lvl = n0, k = 0;
+  for (let y = 0; y < Y; y++) {
+    while (k < st.length && st[k].y <= y) lvl = st[k++].net;
+    NR[y] = lvl * Math.pow(g, y);
+    SR[y] = Math.max(0, p.contrib + sx * (NR[y] - n0));
+  }
+  return { NR, SR };
+}
+// Eigene Kreditzahlungen und frei werdendes Geld (nominal, pro Jahr) aus einem Tilgungsplan
+function loanShares(p) {
+  const sh = p.home ? (p.lshare == null ? 1 : p.lshare) : 1, ss = p.home ? (p.lsshare == null ? sh : p.lsshare) : 1;
+  const fpR = p.fp == null ? 1 : p.fp, fpS = p.fpS == null ? fpR : p.fpS, on = p.home && p.debt > 0;
+  return { sh, ss, fpR, fpS, rateFull: on ? p.lrate * 12 * sh : 0, sotiFull: on ? p.lsond * ss : 0 };
+}
+function freedOf(L, y, K) {
+  const r = Math.max(0, K.rateFull - L.LR[y] * K.sh), s = Math.max(0, (y < L.sEnd ? K.sotiFull : 0) - L.LS[y] * K.ss);
+  return { r, s, saved: K.fpR * r + K.fpS * s };
+}
+// Ziel im Alter („Rentenlücke schließen“): was im letzten Jahr vor der Entnahme zum Leben bleibt, in heutiger Kaufkraft:
+// Netto − Sparrate − was noch an den Kredit geht − was von der frei gewordenen Rate und Sondertilgung gespart wird.
+// Kreditbeträge zählen mit ihrem Euro-Betrag, so wie sie heute im Budget stehen
+function gapBase(p) {
+  const Y = Math.max(1, p.age1 - p.age0), RY = Math.max(0, p.retAge - p.age0), ys = Math.max(0, Math.min(RY, Y) - 1);
+  const SP = salaryPath(p, Math.max(Y, ys + 1)), net = RY > 0 ? SP.NR[ys] : p.inc0 || 0, sav = RY > 0 ? SP.SR[ys] : 0;
+  const o = { ys, age: p.age0 + ys, RY, net, sav, pay: 0, saved: 0, savedR: 0, savedS: 0, rate: 0, soti: 0, payoff: null, paidBefore: false };
+  if (p.home && p.debt > 0) {
+    const L = loanPlan(p, Y, Infinity), K = loanShares(p), f = freedOf(L, ys, K), D = 12;
+    o.payoff = L.payoff; o.paidBefore = L.payoff != null && L.payoff <= RY && RY > 0;
+    o.pay = (L.LR[ys] * K.sh + L.LS[ys] * K.ss - L.XP[ys] * K.sh) / D;
+    if (RY > 0) { o.saved = f.saved / D; o.savedR = K.fpR * f.r / D; o.savedS = K.fpS * f.s / D; }
+    o.rate = K.rateFull / D; o.soti = K.sotiFull / D;
+  }
+  o.base = Math.max(0, o.net - o.sav - o.pay - o.saved);
+  return o;
+}
+
 function simulate(p, lite) {
   const Y = Math.max(1, p.age1 - p.age0), RY = Math.max(0, p.retAge - p.age0);
   const W = []; for (let y = 0; y < Y; y++) W.push(weightsAt(p, p.age0 + y));
@@ -1008,18 +1084,20 @@ function simulate(p, lite) {
   // Eigenes Haus und einmalige Zahlungen (Beträge in heutiger Kaufkraft, Kredit nominal)
   const FIN = new Float64Array(Y), FOUT = new Float64Array(Y); let saleY = Infinity;
   (p.flows || []).forEach(f => { if (f.y < 0 || f.y >= Y) return; if (f.type === "sale") { if (p.home && f.y < saleY) saleY = f.y; } else if (f.type === "in") FIN[f.y] += f.amt; else FOUT[f.y] += f.amt; });
-  // Eigene Anteile: sh an Rate und Sondertilgung (Zahlungen), ho am Haus (Hauswert, Restschuld im Vermögen, Verkaufserlös)
-  const sh = p.home ? (p.lshare == null ? 1 : p.lshare) : 1, ho = p.home ? (p.hshare == null ? 1 : p.hshare) : 1;
-  const payAll = p.home && p.debt > 0 ? (p.lrate * 12 + p.lsond) * sh : 0;
+  // Eigene Anteile: sh an der Rate, ss an der Sondertilgung (Zahlungen), ho am Haus (Hauswert, Restschuld im Vermögen, Verkaufserlös)
+  const LK = loanShares(p), sh = LK.sh, ss = LK.ss, ho = p.home ? (p.hshare == null ? 1 : p.hshare) : 1;
+  // Sparrate je Jahr (nominal bei 2 % Inflation, pro Monat); ohne Gehaltsangaben wie früher mit fester Steigerung cg
+  const SRN = new Float64Array(Y);
+  if (p.sg == null) for (let y = 0; y < Y; y++) SRN[y] = p.contrib * Math.pow(1 + (p.cg || 0), y);
+  else { const SP = salaryPath(p, Y); for (let y = 0; y < Y; y++) SRN[y] = SP.SR[y] * Math.pow(1.02, y); }
   const LN0 = loanPlan(p, Y, saleY);   // Plan bei durchschnittlichen Zinsen (für Anzeigen)
   // Kredit je Pfad: ändert sich nur, wenn eine Anschlussfinanzierung in den Zeitraum fällt
   const pathLoan = p.model === "r" && p.home && p.debt > 0 && (p.lzb == null ? Infinity : p.lzb) < Y;
   let LN, LP, DEBT; const FREED = new Float64Array(Y);
   const setLoan = L => {
     LN = L; LP = L.LP; DEBT = L.DEBT;
-    for (let y = 0; y < LP.length; y++) LP[y] *= sh;
+    for (let y = 0; y < Y; y++) { FREED[y] = y < saleY ? freedOf(L, y, LK).saved : 0; LP[y] = L.LR[y] * sh + L.LS[y] * ss; }
     for (let y = 0; y < DEBT.length; y++) DEBT[y] *= ho;
-    for (let y = 0; y < Y; y++) FREED[y] = y < saleY ? Math.max(0, payAll - LP[y]) * (p.fp == null ? 1 : p.fp) : 0;
   };
   setLoan(LN0);
   const HR = new Float64Array(Y + 1); for (let y = 0; y <= Y; y++) HR[y] = p.home && y <= saleY ? p.hv * ho * Math.pow(1 + p.hg, y) : 0;
@@ -1094,7 +1172,7 @@ function simulate(p, lite) {
     for (let y = 0; y < Y; y++) {
       const age = p.age0 + y, w = W[y], retired = y >= RY;
       if (retired && y === RY) { st.base = p.net * defl; const t = total(); st.iwr = t > 0 ? Math.max(0, st.base - PI[y]) * 12 / t : 0; }
-      let cashIn = (retired ? 0 : p.contrib * 12 * Math.pow(1 + p.cg, y) * CX[y] + FREED[y] - LN.XP[y] * sh + (p.rOn ? RCF[y] : 0)) + FIN[y] * defl;
+      let cashIn = (retired ? 0 : SRN[y] * 12 * CX[y] + FREED[y] - LN.XP[y] * sh + (p.rOn ? RCF[y] : 0)) + FIN[y] * defl;
       let cashNeed = (retired ? LP[y] : 0) + FOUT[y] * defl;
       // Liegt die Netto-Rente über dem Wunsch, ist die ganze Rente Einkommen; das Depot zahlt dann nichts
       // Extra für die aktiven Jahre (heutige Kaufkraft, bis zum gewählten Alter) kommt zur Rate dazu
@@ -1183,7 +1261,10 @@ function simulateN(p, lite, n) { const o = N; N = Math.max(100, Math.min(NMAX, n
 // Stellschrauben: grob mit 500 Zukünften suchen, Treffer mit allen 2.000 bestätigen (und falls nötig nachschärfen)
 function leverData(p, when) {
   const offOf = o => o.retAge != null ? { off: when === "start" ? 0 : when === "pre5" ? Math.max(0, o.retAge - 5 - p.age0) : Math.max(0, o.retAge - p.age0) } : {};
-  const sim = (o, n) => simulateN(Object.assign({}, p, o, offOf(o)), true, n).success;
+  // Mit „Rentenlücke schließen“ folgt das Ziel im Alter der Änderung (mehr Sparen heißt weniger Konsum, später heißt anderes Jahr)
+  const gl = p.gapLink, tOf = o => gl ? Math.max(100, Math.round(gapBase(Object.assign({}, p, o)).base * gl.pct / 100 / 50) * 50) : null;
+  const withT = o => gl && ("contrib" in o || "retAge" in o) ? Object.assign({}, o, { net: tOf(o) }) : o;
+  const sim = (o, n) => { const q = withT(o); return simulateN(Object.assign({}, p, q, offOf(q)), true, n).success; };
   const GREEN = 0.8, COARSE = 500, base = sim({}, NMAX), items = [];
   if (base >= GREEN) {
     const roomy = base >= 0.995, T = [];
@@ -1191,28 +1272,27 @@ function leverData(p, when) {
       const nn = Math.round(p.net * 1.1 / 50) * 50; T.push(["net", nn, { net: nn }]);
       if (p.retAge - 2 > p.age0) T.push(["earlier", 2, { retAge: p.retAge - 2 }]);
       const cm = Math.min(100, p.contrib);
-      T.push(["contribMinus", cm, p.gapLink ? { contrib: p.contrib - cm, net: Math.max(100, Math.round((p.gapLink.base + cm) * p.gapLink.pct / 100 / 50) * 50) } : { contrib: p.contrib - cm }]);
+      T.push(["contribMinus", cm, { contrib: p.contrib - cm }]);
     } else {
-      T.push(["contrib", 100, p.gapLink ? { contrib: p.contrib + 100, net: Math.max(100, Math.round(Math.max(0, p.gapLink.base - 100) * p.gapLink.pct / 100 / 50) * 50) } : { contrib: p.contrib + 100 }]);
+      T.push(["contrib", 100, { contrib: p.contrib + 100 }]);
       if (p.wmode === "fix") T.push(["dyn", 0, { wmode: "dyn" }]);
       if (p.retAge + 2 < p.age1) T.push(["later", 2, { retAge: p.retAge + 2, pAge: Math.max(p.pAge, p.retAge + 2) }]);
       const nn = Math.round(p.net * 0.9 / 50) * 50; T.push(["net", nn, { net: nn }]);
     }
-    T.forEach(([k, v, o]) => items.push({ k, v, s: sim(o, NMAX), ok: true }));
+    T.forEach(([k, v, o]) => items.push({ k, v, s: sim(o, NMAX), ok: true, t: withT(o).net }));
     return { mode: roomy ? "roomy" : "green", base, items };
   }
   if (p.wmode === "fix") { const s = sim({ wmode: "dyn" }, NMAX); items.push({ k: "dyn", v: 0, s, ok: s >= GREEN }); }
   if (p.retAge > p.age0) {
     // Mit „Rentenlücke schließen“ sinkt das Ziel, wenn mehr gespart wird (weniger Konsum heute)
-    const gl = p.gapLink, tgt = a => Math.max(100, Math.round(Math.max(0, gl.base - a) * gl.pct / 100 / 50) * 50);
-    const at = (a, n) => sim(gl ? { contrib: p.contrib + a, net: tgt(a) } : { contrib: p.contrib + a }, n);
+    const at = (a, n) => sim({ contrib: p.contrib + a }, n);
     let lo = 0, hi = 0, ls = base;
     for (let a = 100; a <= 6400; a *= 2) { const s = at(a, COARSE); if (s >= GREEN) { hi = a; break; } lo = a; ls = s; }
     if (hi) {
       while (hi - lo > 25) { const m = Math.round((lo + hi) / 50) * 25; if (m <= lo || m >= hi) break; if (at(m, COARSE) >= GREEN) hi = m; else lo = m; }
       let s = at(hi, NMAX), k = 0; while (s < GREEN && k++ < 6) { hi += 25; s = at(hi, NMAX); }
-      items.push({ k: "contrib", v: hi, s, ok: s >= GREEN });
-    } else items.push({ k: "contrib", v: 6400, s: at(6400, NMAX), ok: false });
+      items.push({ k: "contrib", v: hi, s, ok: s >= GREEN, t: tOf({ contrib: p.contrib + hi }) });
+    } else items.push({ k: "contrib", v: 6400, s: at(6400, NMAX), ok: false, t: tOf({ contrib: p.contrib + 6400 }) });
   }
   const maxY = Math.min(10, p.age1 - p.retAge - 2);
   if (maxY >= 1) {
@@ -1345,9 +1425,11 @@ const LU = [0, 1, 2, 3].map(() => new Float64Array(LMAX));
 const LB = [0, 1, 2, 3].map(() => new Float64Array(LMAX));
 
 // Tilgungsplan: monatliche Rate, Sondertilgung am Jahresende; liefert Zahlungen je Jahr und Restschuld zu Jahresbeginn (nominal)
+// LR: davon Rate, LS: davon Sondertilgung. Sondertilgungen enden mit dem Start der Entnahme (das Depot tilgt nicht zusätzlich)
 // DV (optional): Zinsabweichung des Pfads; dann gilt bei jeder Anschlussfinanzierung (alle 10 Jahre nach der Zinsbindung) der Zins des Pfads
 function loanPlan(p, Y, saleY, DV) {
-  const LP = new Float64Array(Y), DEBT = new Float64Array(Y + 1), XP = new Float64Array(Y);
+  const LP = new Float64Array(Y), LR = new Float64Array(Y), LS = new Float64Array(Y), DEBT = new Float64Array(Y + 1), XP = new Float64Array(Y);
+  const sEnd = p.loanOnly || p.retAge == null || p.age0 == null ? Infinity : Math.max(0, p.retAge - p.age0);
   let d = p.home || p.loanOnly ? p.debt : 0, payoff = d > 0 ? null : 0; DEBT[0] = d;
   // Nach der Zinsbindung gilt der Anschlusszins (bei 2 % Inflation; bei mehr Inflation entsprechend höher). Die Rate bleibt gleich,
   // reicht sie nicht für Zins plus 1 % Tilgung, steigt sie darauf
@@ -1362,11 +1444,12 @@ function loanPlan(p, Y, saleY, DV) {
       const pm = Math.min(d * (1 + zi / 12), rate); d = d * (1 + zi / 12) - pm; paid += pm; XP[y] += Math.max(0, pm - p.lrate);
       if (d <= 1e-6 && payoff == null) payoff = y + (mo + 1) / 12;
     }
-    if (d > 1e-6 && p.lsond > 0) { const sd = Math.min(d, p.lsond); d -= sd; paid += sd; if (d <= 1e-6 && payoff == null) payoff = y + 1; }
+    LR[y] = paid;
+    if (d > 1e-6 && p.lsond > 0 && y < sEnd) { const sd = Math.min(d, p.lsond); d -= sd; paid += sd; LS[y] = sd; if (d <= 1e-6 && payoff == null) payoff = y + 1; }
     if (d < 1e-6) d = 0;
     LP[y] = paid; DEBT[y + 1] = d;
   }
-  return { LP, DEBT, payoff, XP, rate2: rate };
+  return { LP, LR, LS, DEBT, payoff, XP, rate2: rate, sEnd };
 }
 
 // Gesetzliche Rente: Brutto laut Renteninformation (heutige Werte), steigt jährlich um pg; netto nach Kranken-/Pflegeversicherung
@@ -1461,6 +1544,49 @@ function rentalFlows(p, Y, L, rsY, X, D, XT, RY, out) {
   return det;
 }
 
+// Gehalt und Sparrate je Jahr, pro Monat in heutiger Kaufkraft. Das Netto folgt der letzten Gehaltsstufe (Betrag, den man heute
+// dafür bekäme) und wächst um sg (bei 2 % Inflation, 2 % = Kaufkraft bleibt). Die Sparrate behält ihre Kaufkraft; vom Mehrverdienst
+// gegenüber heute kommt der Anteil sx dazu, bei weniger Netto geht er ab (nie unter 0)
+function salaryPath(p, Y) {
+  const NR = new Float64Array(Y), SR = new Float64Array(Y);
+  const g = (1 + (p.sg == null ? 0.02 : p.sg)) / 1.02, n0 = p.inc0 || 0, sx = p.sx || 0;
+  const st = (p.steps || []).slice().sort((a, b) => a.y - b.y);
+  let lvl = n0, k = 0;
+  for (let y = 0; y < Y; y++) {
+    while (k < st.length && st[k].y <= y) lvl = st[k++].net;
+    NR[y] = lvl * Math.pow(g, y);
+    SR[y] = Math.max(0, p.contrib + sx * (NR[y] - n0));
+  }
+  return { NR, SR };
+}
+// Eigene Kreditzahlungen und frei werdendes Geld (nominal, pro Jahr) aus einem Tilgungsplan
+function loanShares(p) {
+  const sh = p.home ? (p.lshare == null ? 1 : p.lshare) : 1, ss = p.home ? (p.lsshare == null ? sh : p.lsshare) : 1;
+  const fpR = p.fp == null ? 1 : p.fp, fpS = p.fpS == null ? fpR : p.fpS, on = p.home && p.debt > 0;
+  return { sh, ss, fpR, fpS, rateFull: on ? p.lrate * 12 * sh : 0, sotiFull: on ? p.lsond * ss : 0 };
+}
+function freedOf(L, y, K) {
+  const r = Math.max(0, K.rateFull - L.LR[y] * K.sh), s = Math.max(0, (y < L.sEnd ? K.sotiFull : 0) - L.LS[y] * K.ss);
+  return { r, s, saved: K.fpR * r + K.fpS * s };
+}
+// Ziel im Alter („Rentenlücke schließen“): was im letzten Jahr vor der Entnahme zum Leben bleibt, in heutiger Kaufkraft:
+// Netto − Sparrate − was noch an den Kredit geht − was von der frei gewordenen Rate und Sondertilgung gespart wird.
+// Kreditbeträge zählen mit ihrem Euro-Betrag, so wie sie heute im Budget stehen
+function gapBase(p) {
+  const Y = Math.max(1, p.age1 - p.age0), RY = Math.max(0, p.retAge - p.age0), ys = Math.max(0, Math.min(RY, Y) - 1);
+  const SP = salaryPath(p, Math.max(Y, ys + 1)), net = RY > 0 ? SP.NR[ys] : p.inc0 || 0, sav = RY > 0 ? SP.SR[ys] : 0;
+  const o = { ys, age: p.age0 + ys, RY, net, sav, pay: 0, saved: 0, savedR: 0, savedS: 0, rate: 0, soti: 0, payoff: null, paidBefore: false };
+  if (p.home && p.debt > 0) {
+    const L = loanPlan(p, Y, Infinity), K = loanShares(p), f = freedOf(L, ys, K), D = 12;
+    o.payoff = L.payoff; o.paidBefore = L.payoff != null && L.payoff <= RY && RY > 0;
+    o.pay = (L.LR[ys] * K.sh + L.LS[ys] * K.ss - L.XP[ys] * K.sh) / D;
+    if (RY > 0) { o.saved = f.saved / D; o.savedR = K.fpR * f.r / D; o.savedS = K.fpS * f.s / D; }
+    o.rate = K.rateFull / D; o.soti = K.sotiFull / D;
+  }
+  o.base = Math.max(0, o.net - o.sav - o.pay - o.saved);
+  return o;
+}
+
 function simulate(p, lite) {
   const Y = Math.max(1, p.age1 - p.age0), RY = Math.max(0, p.retAge - p.age0);
   const W = []; for (let y = 0; y < Y; y++) W.push(weightsAt(p, p.age0 + y));
@@ -1473,18 +1599,20 @@ function simulate(p, lite) {
   // Eigenes Haus und einmalige Zahlungen (Beträge in heutiger Kaufkraft, Kredit nominal)
   const FIN = new Float64Array(Y), FOUT = new Float64Array(Y); let saleY = Infinity;
   (p.flows || []).forEach(f => { if (f.y < 0 || f.y >= Y) return; if (f.type === "sale") { if (p.home && f.y < saleY) saleY = f.y; } else if (f.type === "in") FIN[f.y] += f.amt; else FOUT[f.y] += f.amt; });
-  // Eigene Anteile: sh an Rate und Sondertilgung (Zahlungen), ho am Haus (Hauswert, Restschuld im Vermögen, Verkaufserlös)
-  const sh = p.home ? (p.lshare == null ? 1 : p.lshare) : 1, ho = p.home ? (p.hshare == null ? 1 : p.hshare) : 1;
-  const payAll = p.home && p.debt > 0 ? (p.lrate * 12 + p.lsond) * sh : 0;
+  // Eigene Anteile: sh an der Rate, ss an der Sondertilgung (Zahlungen), ho am Haus (Hauswert, Restschuld im Vermögen, Verkaufserlös)
+  const LK = loanShares(p), sh = LK.sh, ss = LK.ss, ho = p.home ? (p.hshare == null ? 1 : p.hshare) : 1;
+  // Sparrate je Jahr (nominal bei 2 % Inflation, pro Monat); ohne Gehaltsangaben wie früher mit fester Steigerung cg
+  const SRN = new Float64Array(Y);
+  if (p.sg == null) for (let y = 0; y < Y; y++) SRN[y] = p.contrib * Math.pow(1 + (p.cg || 0), y);
+  else { const SP = salaryPath(p, Y); for (let y = 0; y < Y; y++) SRN[y] = SP.SR[y] * Math.pow(1.02, y); }
   const LN0 = loanPlan(p, Y, saleY);   // Plan bei durchschnittlichen Zinsen (für Anzeigen)
   // Kredit je Pfad: ändert sich nur, wenn eine Anschlussfinanzierung in den Zeitraum fällt
   const pathLoan = p.model === "r" && p.home && p.debt > 0 && (p.lzb == null ? Infinity : p.lzb) < Y;
   let LN, LP, DEBT; const FREED = new Float64Array(Y);
   const setLoan = L => {
     LN = L; LP = L.LP; DEBT = L.DEBT;
-    for (let y = 0; y < LP.length; y++) LP[y] *= sh;
+    for (let y = 0; y < Y; y++) { FREED[y] = y < saleY ? freedOf(L, y, LK).saved : 0; LP[y] = L.LR[y] * sh + L.LS[y] * ss; }
     for (let y = 0; y < DEBT.length; y++) DEBT[y] *= ho;
-    for (let y = 0; y < Y; y++) FREED[y] = y < saleY ? Math.max(0, payAll - LP[y]) * (p.fp == null ? 1 : p.fp) : 0;
   };
   setLoan(LN0);
   const HR = new Float64Array(Y + 1); for (let y = 0; y <= Y; y++) HR[y] = p.home && y <= saleY ? p.hv * ho * Math.pow(1 + p.hg, y) : 0;
@@ -1559,7 +1687,7 @@ function simulate(p, lite) {
     for (let y = 0; y < Y; y++) {
       const age = p.age0 + y, w = W[y], retired = y >= RY;
       if (retired && y === RY) { st.base = p.net * defl; const t = total(); st.iwr = t > 0 ? Math.max(0, st.base - PI[y]) * 12 / t : 0; }
-      let cashIn = (retired ? 0 : p.contrib * 12 * Math.pow(1 + p.cg, y) * CX[y] + FREED[y] - LN.XP[y] * sh + (p.rOn ? RCF[y] : 0)) + FIN[y] * defl;
+      let cashIn = (retired ? 0 : SRN[y] * 12 * CX[y] + FREED[y] - LN.XP[y] * sh + (p.rOn ? RCF[y] : 0)) + FIN[y] * defl;
       let cashNeed = (retired ? LP[y] : 0) + FOUT[y] * defl;
       // Liegt die Netto-Rente über dem Wunsch, ist die ganze Rente Einkommen; das Depot zahlt dann nichts
       // Extra für die aktiven Jahre (heutige Kaufkraft, bis zum gewählten Alter) kommt zur Rate dazu
@@ -1648,7 +1776,10 @@ function simulateN(p, lite, n) { const o = N; N = Math.max(100, Math.min(NMAX, n
 // Stellschrauben: grob mit 500 Zukünften suchen, Treffer mit allen 2.000 bestätigen (und falls nötig nachschärfen)
 function leverData(p, when) {
   const offOf = o => o.retAge != null ? { off: when === "start" ? 0 : when === "pre5" ? Math.max(0, o.retAge - 5 - p.age0) : Math.max(0, o.retAge - p.age0) } : {};
-  const sim = (o, n) => simulateN(Object.assign({}, p, o, offOf(o)), true, n).success;
+  // Mit „Rentenlücke schließen“ folgt das Ziel im Alter der Änderung (mehr Sparen heißt weniger Konsum, später heißt anderes Jahr)
+  const gl = p.gapLink, tOf = o => gl ? Math.max(100, Math.round(gapBase(Object.assign({}, p, o)).base * gl.pct / 100 / 50) * 50) : null;
+  const withT = o => gl && ("contrib" in o || "retAge" in o) ? Object.assign({}, o, { net: tOf(o) }) : o;
+  const sim = (o, n) => { const q = withT(o); return simulateN(Object.assign({}, p, q, offOf(q)), true, n).success; };
   const GREEN = 0.8, COARSE = 500, base = sim({}, NMAX), items = [];
   if (base >= GREEN) {
     const roomy = base >= 0.995, T = [];
@@ -1656,28 +1787,27 @@ function leverData(p, when) {
       const nn = Math.round(p.net * 1.1 / 50) * 50; T.push(["net", nn, { net: nn }]);
       if (p.retAge - 2 > p.age0) T.push(["earlier", 2, { retAge: p.retAge - 2 }]);
       const cm = Math.min(100, p.contrib);
-      T.push(["contribMinus", cm, p.gapLink ? { contrib: p.contrib - cm, net: Math.max(100, Math.round((p.gapLink.base + cm) * p.gapLink.pct / 100 / 50) * 50) } : { contrib: p.contrib - cm }]);
+      T.push(["contribMinus", cm, { contrib: p.contrib - cm }]);
     } else {
-      T.push(["contrib", 100, p.gapLink ? { contrib: p.contrib + 100, net: Math.max(100, Math.round(Math.max(0, p.gapLink.base - 100) * p.gapLink.pct / 100 / 50) * 50) } : { contrib: p.contrib + 100 }]);
+      T.push(["contrib", 100, { contrib: p.contrib + 100 }]);
       if (p.wmode === "fix") T.push(["dyn", 0, { wmode: "dyn" }]);
       if (p.retAge + 2 < p.age1) T.push(["later", 2, { retAge: p.retAge + 2, pAge: Math.max(p.pAge, p.retAge + 2) }]);
       const nn = Math.round(p.net * 0.9 / 50) * 50; T.push(["net", nn, { net: nn }]);
     }
-    T.forEach(([k, v, o]) => items.push({ k, v, s: sim(o, NMAX), ok: true }));
+    T.forEach(([k, v, o]) => items.push({ k, v, s: sim(o, NMAX), ok: true, t: withT(o).net }));
     return { mode: roomy ? "roomy" : "green", base, items };
   }
   if (p.wmode === "fix") { const s = sim({ wmode: "dyn" }, NMAX); items.push({ k: "dyn", v: 0, s, ok: s >= GREEN }); }
   if (p.retAge > p.age0) {
     // Mit „Rentenlücke schließen“ sinkt das Ziel, wenn mehr gespart wird (weniger Konsum heute)
-    const gl = p.gapLink, tgt = a => Math.max(100, Math.round(Math.max(0, gl.base - a) * gl.pct / 100 / 50) * 50);
-    const at = (a, n) => sim(gl ? { contrib: p.contrib + a, net: tgt(a) } : { contrib: p.contrib + a }, n);
+    const at = (a, n) => sim({ contrib: p.contrib + a }, n);
     let lo = 0, hi = 0, ls = base;
     for (let a = 100; a <= 6400; a *= 2) { const s = at(a, COARSE); if (s >= GREEN) { hi = a; break; } lo = a; ls = s; }
     if (hi) {
       while (hi - lo > 25) { const m = Math.round((lo + hi) / 50) * 25; if (m <= lo || m >= hi) break; if (at(m, COARSE) >= GREEN) hi = m; else lo = m; }
       let s = at(hi, NMAX), k = 0; while (s < GREEN && k++ < 6) { hi += 25; s = at(hi, NMAX); }
-      items.push({ k: "contrib", v: hi, s, ok: s >= GREEN });
-    } else items.push({ k: "contrib", v: 6400, s: at(6400, NMAX), ok: false });
+      items.push({ k: "contrib", v: hi, s, ok: s >= GREEN, t: tOf({ contrib: p.contrib + hi }) });
+    } else items.push({ k: "contrib", v: 6400, s: at(6400, NMAX), ok: false, t: tOf({ contrib: p.contrib + 6400 }) });
   }
   const maxY = Math.min(10, p.age1 - p.retAge - 2);
   if (maxY >= 1) {
@@ -1706,7 +1836,7 @@ const nf1 = new Intl.NumberFormat("de-DE", { maximumFractionDigits: 1, minimumFr
 const nf2 = new Intl.NumberFormat("de-DE", { maximumFractionDigits: 2, minimumFractionDigits: 0 });
 const eur = v => nf0.format(Math.round(v)) + " €";
 const eur10 = v => nf0.format(Math.round(v / 10) * 10) + " €";
-const eurR = v => { const a = Math.abs(v); if (a >= 1e6) return nf1.format(v / 1e6) + " Mio. €"; if (a >= 1e4) return nf0.format(Math.round(v / 1000) * 1000) + " €"; return nf0.format(Math.round(v / 10) * 10) + " €"; };
+const eurR = v => { const a = Math.abs(v); if (a >= 1e6) return nf1.format(v / 1e6) + " Mio. €"; if (a >= 1e4) return nf0.format(Math.round(v / 1000) * 1000) + " €"; return nf0.format(Math.round(v / 10) * 10) + " €"; };
 const axisEur = v => v >= 1e6 ? nf1.format(v / 1e6) + " Mio." : v >= 1000 ? nf0.format(v / 1000) + " T€" : nf0.format(v) + " €";
 const yrs = v => v + (v == 1 ? " Jahr" : " Jahre");
 
@@ -1750,14 +1880,16 @@ function survive(L, a0, A, y0) { let s = 1; for (let x = a0; x < A; x++) s *= 1 
 const RVAC = 0.04, RSELL = 0.05;
 // Netto-Erlös, wenn die Wohnung heute verkauft wird (vor Steuer und Vorfälligkeitsentschädigung)
 const rentSellNet = p => (p.rv || 0) * (1 - RSELL) - (p.rdebt || 0);
-const DEFAULTS = { rOn: false, rv: 300000, rdebt: 200000, rlz: 3.5, rlzb: 10, rrate: 1000, rrent: 1100, rkost: 190, rafaE: 4200, rbuyY: 2020, rtax: 35, inc0: 2600, gapOn: true, gapPct: 100, xtra: 0, xAge: 75, pOn: true, pens: 1650, pAge: 67, pg: 2, pniv: 48, ppkv0: 700, ktg: 0, bel: 0, pkvg: 3.5, ptax: 20, tg: 2, pkv: 12.35, home: false, sc: 5, fp: 50, flowsOn: false, debt: 285000, lshare: 50, hshare: 50, lz: 3.4, lrate: 1350, lsond: 2000, hv: 420000, hg: 0, age0: 41, cap: 65000, gain0: 25, contrib: 350, cg: 0, retAge: 67, age1: 95, net: 900, dfloor: 75, wE: 60, wC: 5, wG: 0, rg: 3.5, vg: 15, tent: false, tUp: 10, tPeak: 40, tDown: 10, tLate: 60, bz: 3.2, re: 7, rb: 3.75, rc: 2, ve: 16, vb: 4, inf: 2, idx: true, ter: 0.3, lzb: 10, lz2: 4.5 };
+const DEFAULTS = { rOn: false, rv: 300000, rdebt: 200000, rlz: 3.5, rlzb: 10, rrate: 1000, rrent: 1100, rkost: 190, rafaE: 4200, rbuyY: 2020, rtax: 35, inc0: 2600, gapOn: true, gapPct: 100, xtra: 0, xAge: 75, pOn: true, pens: 1650, pAge: 67, pg: 2, pniv: 48, ppkv0: 700, ktg: 0, bel: 0, pkvg: 3.5, ptax: 20, tg: 2, pkv: 12.35, home: false, sc: 5, fp: 50, fpS: 100, flowsOn: false, debt: 285000, lshare: 50, lsshare: 50, hshare: 50, lz: 3.4, lrate: 1350, lsond: 2000, hv: 420000, hg: 0, age0: 41, cap: 65000, gain0: 25, contrib: 350, sg: 2, sx: 50, stepsOn: false, retAge: 67, age1: 95, net: 900, dfloor: 75, wE: 60, wC: 5, wG: 0, rg: 3.5, vg: 15, tent: false, tUp: 10, tPeak: 40, tDown: 10, tLate: 60, bz: 3.2, re: 7, rb: 3.75, rc: 2, ve: 16, vb: 4, inf: 2, idx: true, ter: 0.3, lzb: 10, lz2: 4.5 };
+// ⓘ-Erklärungen: [id, Abschnitt, Feld, Was trägst du ein?, Was macht der Rechner damit?, Typisch]
+const INFO = [["age0", "Ansparen", "Dein Alter heute", "Dein Alter heute, in vollen Jahren.", "Ab hier rechnet der Rechner Jahr für Jahr bis zu dem Alter, bis zu dem das Geld reichen soll. Zusammen mit „Entnahme ab“ ergibt sich, wie viele Jahre du noch sparst.", ""], ["inc0", "Ansparen", "Dein Netto heute", "Dein Netto pro Monat, wie es heute auf dem Konto ankommt. Einnahmen aus einer vermieteten Immobilie nicht mitzählen, die rechnet der Rechner selbst.", "Davon geht dein Gehaltsverlauf aus: Es wächst um die Gehaltssteigerung, Gehaltsstufen ersetzen es ab dem gewählten Alter. Mit „Rentenlücke schließen“ ergibt sich daraus auch dein Ziel im Alter.", ""], ["cap", "Ansparen", "Schon angelegt", "Was heute schon im Depot liegt, zum aktuellen Kurswert.", "Wird zum Start nach deiner Aufteilung auf Aktien, Anleihen, Geldmarkt und Gold verteilt. Dafür fällt keine Steuer an.", ""], ["gain0", "Ansparen", "Davon bisheriger Gewinn", "Welcher Teil des heutigen Depotwerts Gewinn ist. Bei 180.000 € Wert und 126.000 € eingezahlt sind das 30 %.", "Bestimmt die Steuer, wenn diese alten Anteile später verkauft werden. Bei Aktien-ETFs sind 30 % des Gewinns steuerfrei (Teilfreistellung).", "Steht in der Depotübersicht als Gewinn oder Kursgewinn."], ["contrib", "Ansparen", "Sparrate pro Monat", "Was du heute jeden Monat ins Depot sparst, ohne Sondertilgung.", "Kommt jedes Jahr ins Depot, zuerst in die Anlageklassen unter ihrer Zielquote. Sie behält ihre Kaufkraft, steigt also mit der Inflation. Verdienst du später mehr, kommt der eingestellte Anteil vom Mehrverdienst dazu. Mit der Entnahme endet das Sparen.", "10 bis 20 % vom Netto."], ["sg", "Ansparen", "Gehalt steigt pro Jahr um", "Um wie viel dein Netto im Schnitt pro Jahr steigt, gerechnet bei 2 % Inflation.", "2 % heißt: Dein Netto behält seine Kaufkraft. Was darüber liegt, ist echter Mehrverdienst; davon fließt der eingestellte Anteil zusätzlich in die Sparrate. Ein höheres Netto hebt aber auch dein Ziel im Alter, wenn du die Rentenlücke schließen lässt.", "Löhne stiegen in Deutschland langfristig etwas stärker als die Preise. 2 % ist vorsichtig, 3 % rechnet mit etwas Karriere."], ["sx", "Ansparen", "Vom Mehrverdienst sparst du", "Welchen Teil von dem, was du später mehr verdienst als heute, du zusätzlich sparst.", "Mehrverdienst ist das Netto über deinem heutigen, in heutiger Kaufkraft, aus Gehaltssteigerung und Gehaltsstufen. Liegt das Netto darunter, etwa in Teilzeit, sinkt die Sparrate um denselben Anteil, aber nie unter 0. Was du nicht sparst, gibst du aus; das hebt dein Ziel im Alter.", "50 % ist eine gängige Faustregel: die Hälfte jeder Gehaltserhöhung sparen."], ["stepsOn", "Ansparen", "Gehaltsänderungen", "Wenn sich dein Gehalt ab einem bestimmten Alter deutlich ändert: wieder Vollzeit nach Teilzeit, Elternzeit, eine Beförderung. Trag das Netto ein, das du heute dafür bekämst.", "Ab dem gewählten Alter gilt das neue Netto bis zur nächsten Stufe, die Gehaltssteigerung kommt dazu. Die Sparrate folgt über den Anteil vom Mehrverdienst. Die gesetzliche Rente passt der Rechner nicht an.", "Von 60 auf 100 % Arbeitszeit steigt das Brutto um zwei Drittel, das Netto wegen der Steuerprogression weniger."], ["retAge", "Entnehmen", "Entnahme ab", "Ab welchem Alter du Geld aus dem Depot entnimmst, meist mit dem Ende des Berufslebens.", "Bis dahin wird gespart, ab dann entnommen. Liegt der Beginn vor der gesetzlichen Rente, zahlt das Depot die Jahre dazwischen allein.", "Regelaltersgrenze ab Jahrgang 1964: 67."], ["age1", "Entnehmen", "Das Geld soll reichen bis", "Bis zu welchem Alter das Geld reichen soll.", "Die Erfolgsquote zählt, in wie vielen Zukünften das Depot bis zu diesem Alter nicht leer wird. Danach rechnet der Rechner nicht weiter.", "95 ist vorsichtig. Wie wahrscheinlich du so alt wirst, steht unter „Wie wird gerechnet?“."], ["net", "Entnehmen", "Entnahme pro Monat / Gewünschtes Netto-Einkommen im Alter", "Was du im Alter pro Monat zum Leben haben willst, nach Steuern, in heutiger Kaufkraft. Mit eingerechneter Rente ist das Rente und Depot zusammen.", "Das Depot zahlt, was die Rente nicht deckt, und dazu die Steuer auf seine Verkäufe. Mit „Rentenlücke schließen“ ergibt sich der Betrag aus dem, was du vor der Rente zum Leben hast.", "Wer seinen Lebensstandard halten will, braucht etwa so viel, wie er vor der Rente ausgibt."], ["xtra", "Entnehmen", "Zusätzlich in den aktiven Jahren", "Was du in den ersten Rentenjahren zusätzlich ausgeben willst, etwa für Reisen und Hobbys, pro Monat in heutiger Kaufkraft.", "Kommt bis zum gewählten Alter zum Wunscheinkommen dazu. Das Depot zahlt es, soweit die Rente es nicht deckt.", "Viele geben in den ersten Rentenjahren am meisten aus."], ["xAge", "Entnehmen", "Zusätzlich bis", "Bis zu welchem Alter das Extra läuft.", "Danach gilt nur noch das normale Wunscheinkommen.", ""], ["wm-l", "Entnehmen", "Soll sich die Rate anpassen dürfen?", "Ob die Entnahme fest bleibt oder sich nach der Börse richten darf.", "Fest: Die Rate steigt jedes Jahr mit der Inflation, egal wie die Börse läuft. Flexibel: Nach schlechten Jahren sinkt sie, nach guten steigt sie, innerhalb der Grenzen darunter. Beginnt die Entnahme vor der gesetzlichen Rente, bleibt sie bis dahin fest.", "Flexibel macht den Plan deutlich sicherer, dafür schwankt dein Einkommen."], ["sw-l", "Entnehmen", "Wie stark darf sie sich pro Jahr ändern?", "Um wie viel die flexible Rate von einem Jahr aufs nächste höchstens sinken oder steigen darf.", "Der Rechner versucht, den Anteil des Depots, den du im ersten Jahr entnimmst, gleich zu halten. Würde sich die Rate dadurch stärker ändern, wird die Änderung auf diesen Wert begrenzt.", "±10 % ist ein guter Mittelweg."], ["dfloor", "Entnehmen", "Aber nie weniger als", "Unter welchen Anteil vom Wunscheinkommen die flexible Rate nie fällt.", "Auch nach mehreren schlechten Jahren bekommst du mindestens so viel; das Depot wird dann stärker beansprucht.", "75 % heißt: Ein Viertel weniger musst du notfalls verkraften können."], ["idx", "Entnehmen", "Rate jedes Jahr um die Inflation erhöhen", "Ob deine Rate jedes Jahr um die Inflation steigt.", "Mit Haken behält sie ihre Kaufkraft. Ohne Haken bleibt sie in Euro gleich und ist jedes Jahr etwas weniger wert.", "Mit Haken ist realistisch, ohne Haken geschönt."], ["pens", "Gesetzliche Rente", "Rente laut Renteninformation", "Die Regelaltersrente aus deiner Renteninformation, brutto pro Monat. Nimm den Betrag ohne Rentenanpassungen.", "Sie steigt um die Rentensteigerung und wird mit dem Rentenniveau umgerechnet. Davon gehen Kranken- und Pflegeversicherung und Steuer ab; was netto bleibt, senkt die Entnahme aus dem Depot.", "Die Renteninformation geht davon aus, dass du so weiter einzahlst wie im Schnitt der letzten fünf Jahre. In Teilzeit oder nach einer Pause liegt sie deshalb oft zu niedrig oder zu hoch."], ["pAge", "Gesetzliche Rente", "Rente ab", "Ab welchem Alter die gesetzliche Rente beginnt.", "Beginnt die Entnahme früher, zahlt das Depot die Jahre bis dahin allein. Abschläge für einen früheren Rentenbeginn rechnet der Rechner nicht; die stehen in der Renteninformation.", "Ab Jahrgang 1964: 67."], ["pg", "Gesetzliche Rente", "Rentensteigerung pro Jahr", "Um wie viel die Rente im Schnitt pro Jahr steigt, gerechnet bei 2 % Inflation.", "Gilt von heute bis zum Rentenbeginn und danach. Bei höherer Inflation steigt sie mit einem Jahr Verzögerung entsprechend mehr. 2 % heißt: Sie behält ihre Kaufkraft.", "Die Rente folgt den Löhnen. Vorsichtig ist etwas unter der Inflation, weil Reformen die Erhöhungen bremsen könnten."], ["pniv", "Gesetzliche Rente", "Rentenniveau bei Rentenbeginn", "Wie hoch das Rentenniveau sein wird, wenn deine Rente beginnt.", "Die Renteninformation rechnet mit heute 48 %. Ein niedrigeres Niveau kürzt deine Rente im gleichen Verhältnis: 44 % ergeben 44/48 der angezeigten Rente.", "Bis 2031 sind 48 % festgeschrieben, die Rentenversicherung erwartet für 2040 etwa 46,4 %. 44 % ist eine vorsichtige Annahme."], ["ptm-l", "Gesetzliche Rente", "Steuer auf die Rente", "Ob der Rechner die Steuer auf die Rente nach dem Tarif ausrechnet oder einen festen Satz nimmt.", "Nach Tarif: Einkommensteuer im jeweiligen Rentenjahr, allein veranlagt, ohne weitere Einkünfte. Eigener Satz: ein fester Durchschnittssatz auf den steuerpflichtigen Teil, sinnvoll bei weiteren Einkünften oder Splitting.", "Wie viel der Rente steuerpflichtig ist, hängt vom Jahr des Rentenbeginns ab; ab 2058 sind es 100 %."], ["tg", "Gesetzliche Rente", "Steuertarif steigt pro Jahr um", "Um wie viel Grundfreibetrag und Tarifgrenzen pro Jahr wachsen, gerechnet bei 2 % Inflation.", "Steigt die Rente schneller als der Tarif, wird ein größerer Teil besteuert.", "2 %: Der Tarif wächst mit der Inflation."], ["ptax", "Gesetzliche Rente", "Steuersatz im Alter", "Dein durchschnittlicher Steuersatz auf den steuerpflichtigen Teil der Rente.", "Voreingestellt ist der Wert nach Tarif für das erste Rentenjahr. Wie viel steuerpflichtig ist, rechnet der Rechner nach dem Jahr des Rentenbeginns aus.", "Mit weiteren Einkünften, etwa einer Betriebsrente, liegt er höher."], ["kvm-l", "Gesetzliche Rente", "Krankenversicherung im Alter", "Ob du im Alter gesetzlich oder privat versichert bist.", "Gesetzlich: Ein Prozentsatz der Rente geht ab. Privat: Dein Beitrag wächst unabhängig von der Rente, die Rentenversicherung zahlt einen Zuschuss.", ""], ["pkv", "Gesetzliche Rente", "Kranken- und Pflegeversicherung", "Welcher Anteil der Rente an Kranken- und Pflegeversicherung geht, wenn du gesetzlich versichert bist.", "Wird jedes Jahr von der Bruttorente abgezogen. Darunter steht der Betrag in Euro; trägst du dort einen eigenen Betrag ein, etwa bei freiwilliger Versicherung, rechnet der Rechner den Satz daraus.", "2026 pflichtversichert: 7,3 % plus halber Zusatzbeitrag (im Schnitt 1,45 %) plus Pflege 3,6 %, kinderlos 4,2 %."], ["ppkv0", "Gesetzliche Rente", "PKV-Beitrag heute", "Dein heutiger PKV-Beitrag pro Monat, gesamt mit Pflege und mit dem Anteil deines Arbeitgebers.", "Davon zieht der Rechner ab, was mit der Rente wegfällt, und den gesetzlichen 10-%-Zuschlag, der ab 60 entfällt. Der Rest wächst um die eingestellte Steigerung bis ins Alter. Die Rentenversicherung zahlt 8,75 % der Bruttorente dazu, höchstens die Hälfte des Beitrags.", "Steht auf deiner Beitragsrechnung."], ["ktg", "Gesetzliche Rente", "davon fällt mit der Rente weg", "Teile des Beitrags, die mit der Rente wegfallen: Krankentagegeld, Beiträge für Kinder, der Beitrag für einen Beitragsentlastungstarif.", "Wird vom heutigen Beitrag abgezogen, bevor er fürs Alter hochgerechnet wird.", "Steht in deiner Beitragsübersicht."], ["bel", "Gesetzliche Rente", "Beitragsentlastung ab Rente", "Um wie viel ein Beitragsentlastungstarif deinen Beitrag im Alter senkt, pro Monat.", "Wird als fester Euro-Betrag vom hochgerechneten Beitrag abgezogen.", "0 €, wenn du keinen hast."], ["pkvg", "Gesetzliche Rente", "PKV-Beitrag steigt pro Jahr", "Um wie viel dein PKV-Beitrag im Schnitt pro Jahr steigt, gerechnet bei 2 % Inflation.", "Gilt bis zum Rentenbeginn und danach. Bei höherer Inflation steigt er entsprechend mehr.", "Laut PKV-Verband stiegen die Beiträge je Versicherten von 2006 bis 2026 im Schnitt um 3,4 % pro Jahr."], ["gapOn", "Gesetzliche Rente", "Rentenlücke schließen", "Ob dein Wunscheinkommen im Alter aus deinem Netto berechnet werden soll.", "Das Ziel ist, was im letzten Jahr vor der Entnahme zum Leben bleibt: Netto minus Sparrate, minus was dann noch an den Kredit geht, minus was du von der frei gewordenen Rate und Sondertilgung sparst. Das mal dem Anteil darunter, in heutiger Kaufkraft. Das Depot füllt die Lücke zur Rente.", "Ohne Haken trägst du das Wunscheinkommen unter „Entnehmen“ selbst ein."], ["gapPct", "Gesetzliche Rente", "Anteil, den du im Alter brauchst", "Wie viel du im Alter im Verhältnis zu dem brauchst, was du vor der Rente zum Leben hast.", "100 % hält den Lebensstandard. Mehr, wenn du im Alter mehr ausgeben willst oder mit Pflegekosten rechnest, weniger, wenn Ausgaben wegfallen.", "Sparrate und Kredit sind schon abgezogen; 100 bis 120 % sind deshalb realistisch."], ["pOn", "Gesetzliche Rente", "Mit einbeziehen", "Ob die gesetzliche Rente in die Rechnung eingeht.", "Mit Haken ist „Entnahme pro Monat“ dein gewünschtes Netto aus Rente und Depot zusammen, das Depot deckt nur die Lücke. Ohne Haken ist es das, was das Depot zusätzlich liefern muss.", ""], ["wE", "Aufteilung", "Aktien", "Welcher Anteil deines Depots in Aktien-ETFs liegt.", "Bei jeder Sparrate und Entnahme wird auf diese Quote hingearbeitet. Was nicht in Aktien, Geldmarkt oder Gold liegt, sind Anleihen.", "Wer noch lange spart und eine solide Rente hat, kann viel Aktien halten; 60 bis 90 % sind üblich."], ["wC", "Aufteilung", "Geldmarkt", "Welcher Anteil im Geldmarkt liegt, etwa in einem Geldmarkt-ETF.", "Schwankt kaum und folgt dem Zins. Bringt langfristig wenig, puffert aber Entnahmen in schlechten Jahren, weil zuerst aus den übergewichteten Anlagen verkauft wird.", "5 % sind ein kleiner Puffer."], ["wG", "Feinschrauben", "Gold", "Welcher Anteil in Gold liegt, gerechnet wie Xetra-Gold.", "Nach einem Jahr steuerfrei, keine Vorabpauschale. Gerechnet unabhängig von Aktien; das lässt Gold eher zu gut aussehen.", "Wenn überhaupt, als kleine Beimischung."], ["band-l", "Feinschrauben", "Wann umschichten?", "Ab welcher Abweichung von der Zielquote verkauft und umgeschichtet wird.", "Sparraten und Entnahmen gleichen zuerst aus. Erst wenn eine Anlage danach noch stärker abweicht, wird verkauft; das kostet Steuer.", "±5 Punkte ist ein guter Mittelweg."], ["tent", "Feinschrauben", "Anleihezelt", "Ob du um den Rentenbeginn vorübergehend mehr Anleihen hältst.", "Der Aktienanteil sinkt bis zum Rentenbeginn und steigt danach wieder. Das schützt, wenn die Börse genau dann einbricht, kostet sonst aber Rendite und Steuer beim Umbau.", "In der Forschung umstritten. Was es bei dir bringt, steht oben unter „Was bringen deine Schalter?“."], ["tUp", "Feinschrauben", "Aufbau beginnt", "Wie viele Jahre vor der Entnahme der Aktienanteil zu sinken beginnt.", "Er sinkt gleichmäßig von deiner Aktienquote auf den Wert zum Rentenbeginn.", "5 bis 10 Jahre."], ["tPeak", "Feinschrauben", "Aktien zum Rentenbeginn", "Wie viel Aktien du zum Start der Entnahme hältst.", "Der Tiefpunkt des Zelts; der Rest kommt in Anleihen.", "30 bis 50 %."], ["tDown", "Feinschrauben", "Abbau über", "Über wie viele Jahre der Aktienanteil nach dem Start der Entnahme wieder steigt.", "Er steigt gleichmäßig bis zum Wert „Aktien danach“.", "Etwa 10 Jahre."], ["tLate", "Feinschrauben", "Aktien danach", "Wie viel Aktien du hältst, wenn das Zelt abgebaut ist.", "Gilt bis zum Ende. Verschoben wird nur zwischen Aktien und Anleihen; Geldmarkt und Gold bleiben gleich.", ""], ["sell-l", "Feinschrauben", "Welche Anteile werden verkauft?", "Welche Anteile bei einem Verkauf zuerst gehen.", "Gesetzlich gehen im selben Depot die ältesten zuerst, mit dem meisten Gewinn. Beim Zweitdepot-Trick überträgst du vorher die älteren in ein zweites Depot und verkaufst die jüngsten mit wenig Gewinn.", "Senkt die Steuer in den ersten Rentenjahren, macht den Plan aber kaum sicherer."], ["debt", "Eigenes Haus", "Restschuld heute", "Was ihr heute noch für das Haus schuldet, gesamt.", "Der Rechner tilgt sie Monat für Monat mit der Rate, Sondertilgungen am Jahresende. Daraus ergibt sich, wann der Kredit abbezahlt ist.", "Bei mehreren Darlehen alle zusammen, Zins und Zinsbindung dann ungefähr gemittelt."], ["lz", "Eigenes Haus", "Sollzins", "Der Sollzins deines Kredits laut Vertrag.", "Gilt bis zum Ende der Zinsbindung.", ""], ["lzb", "Eigenes Haus", "Zinsbindung noch", "Wie viele Jahre der Zins noch festgeschrieben ist.", "Danach gilt der Zins darunter, im realistischen Modell alle 10 Jahre neu nach dem Zinsniveau der jeweiligen Zukunft.", ""], ["lz2", "Eigenes Haus", "Zins danach", "Welchen Zins du nach der Zinsbindung erwartest, im Schnitt bei 2 % Inflation.", "Die Rate bleibt gleich, solange sie für Zins und 1 % Tilgung reicht. Sonst steigt sie, und dein Anteil an der Differenz geht bis zur Rente von der Sparrate ab.", "Vorsichtig etwas über dem heutigen Zins für lange Zinsbindungen."], ["lrate", "Eigenes Haus", "Rate pro Monat", "Die monatliche Rate laut Kreditvertrag, gesamt.", "Bleibt in Euro gleich und wird dadurch mit der Inflation leichter. Läuft der Kredit noch in der Entnahme, zahlt das Depot deinen Anteil.", ""], ["lshare", "Eigenes Haus", "Dein Anteil an der Rate", "Welchen Teil der Rate du trägst, wenn ihr zu zweit zahlt.", "Nur dein Anteil zählt: für dein Budget, für das frei werdende Geld nach dem Kreditende und für die Rate, die das Depot im Alter mitträgt. Wem wie viel vom Haus gehört, stellst du beim Hauswert ein.", "100 %, wenn du allein zahlst."], ["lsond", "Eigenes Haus", "Sondertilgung pro Jahr, gesamt", "Wie viel ihr pro Jahr zusätzlich tilgt, gesamt.", "Wird am Jahresende abgezogen und verkürzt die Laufzeit. Sondertilgungen enden mit dem Start der Entnahme; das Depot tilgt nicht zusätzlich.", "Viele Verträge erlauben 5 % der Darlehenssumme pro Jahr ohne Kosten."], ["lsshare", "Eigenes Haus", "Davon zahlst du", "Welchen Teil der Sondertilgung du selbst zahlst.", "Unabhängig von deinem Anteil an der Rate. Zählt für dein Budget und dafür, was nach dem Kreditende frei wird.", "100 %, wenn du die Sondertilgung allein zahlst."], ["fp", "Eigenes Haus", "Frei werdende Rate: davon ins Depot", "Welchen Teil deiner frei werdenden Rate du nach dem Kreditende sparst.", "Ab dem Kreditende fließt dieser Teil zusätzlich ins Depot, bis die Entnahme beginnt. Den Rest gibst du aus. Dadurch brauchst du auch im Alter mehr: Mit „Rentenlücke schließen“ steigt dein Ziel um den ausgegebenen Teil.", "50 % ist vorsichtig, weil Ausgaben gern mitwachsen."], ["fpS", "Eigenes Haus", "Frei werdende Sondertilgung: davon ins Depot", "Welchen Teil deiner frei werdenden Sondertilgung du nach dem Kreditende sparst.", "Wie bei der Rate: Dieser Teil fließt zusätzlich ins Depot, der Rest wird ausgegeben und hebt dein Ziel im Alter.", "100 %: Die Sondertilgung war schon Sparen, das Geld wurde vorher auch nicht ausgegeben."], ["hv", "Eigenes Haus", "Hauswert heute", "Was das ganze Haus heute wert ist, also was ein Verkauf etwa bringen würde.", "Zählt mit deinem Anteil ins Gesamtvermögen, abzüglich deines Anteils an der Restschuld. In die Erfolgsquote geht es nur ein, wenn du einen Hausverkauf einplanst.", "Lieber vorsichtig schätzen."], ["hshare", "Eigenes Haus", "Dein Anteil am Haus", "Wie viel vom Haus dir gehört, etwa laut Grundbuch.", "Zählt für Hauswert und Restschuld im Gesamtvermögen und für den Erlös bei einem Verkauf. Unabhängig davon, wer wie viel der Rate zahlt.", ""], ["hg", "Eigenes Haus", "Wertsteigerung über der Inflation", "Um wie viel der Hauswert pro Jahr stärker steigt als die Preise.", "0 %: Das Haus behält seine Kaufkraft. Der Wert entwickelt sich ohne Zufall.", "In Deutschland stiegen die Hauspreise nach Inflation von 1970 bis 2024 im Schnitt um etwa 0,1 % pro Jahr."], ["flowsOn", "Eigenes Haus", "Einmalige Zahlungen", "Größere Zahlungen in einem bestimmten Alter: Dach, Heizung, Erbe oder ein Hausverkauf.", "Ausgaben kommen aus dem Depot, die Steuer auf die Verkäufe eingerechnet; Einnahmen fließen hinein. Beträge in heutiger Kaufkraft.", ""], ["sc", "Eigenes Haus", "Verkaufskosten bei Hausverkauf", "Was ein Hausverkauf kostet, in Prozent vom Hauswert: Makler, Notar und Ähnliches.", "Gilt nur für „Hausverkauf“. Der Erlös abzüglich Kosten und Restschuld fließt ins Depot.", "5 bis 7 %."], ["home", "Eigenes Haus", "Mit einbeziehen", "Ob dein eigenes Haus in die Rechnung eingeht.", "Mit Haken zählen Kredit, frei werdendes Geld und Hauswert mit. Die Erfolgsquote zählt weiter nur das Depot.", ""], ["rv", "Vermietete Immobilie", "Marktwert heute", "Was die Wohnung heute wert ist; dein Anteil, wenn sie dir nicht allein gehört.", "Zählt nur fürs Gesamtvermögen und für den Vergleich mit einem Verkauf heute, ohne Schwankung.", "Restschuld, Rate, Miete und Kosten ebenfalls mit deinem Anteil eintragen."], ["rdebt", "Vermietete Immobilie", "Restschuld heute", "Was du für die Wohnung noch schuldest.", "Wird mit der Rate getilgt, ohne Sondertilgung.", ""], ["rlz", "Vermietete Immobilie", "Sollzins", "Der Sollzins des Wohnungskredits.", "Gilt bis zum Ende der Zinsbindung, danach der Zins aus „Eigenes Haus“.", ""], ["rlzb", "Vermietete Immobilie", "Zinsbindung noch", "Wie viele Jahre der Zins noch festgeschrieben ist.", "Danach gilt der Anschlusszins aus „Eigenes Haus“, im realistischen Modell schwankend mit dem Zinsniveau.", ""], ["rrate", "Vermietete Immobilie", "Rate pro Monat", "Die monatliche Rate des Wohnungskredits.", "Geht von der Miete ab. Die Zinsen darin senken die Steuer, die Tilgung nicht.", ""], ["rrent", "Vermietete Immobilie", "Kaltmiete pro Monat", "Die Kaltmiete pro Monat, ohne Nebenkosten.", "Steigt mit der Inflation. Für Leerstand und Mietausfall zieht der Rechner 4 % ab.", ""], ["rkost", "Vermietete Immobilie", "Eigene Kosten pro Monat", "Was du selbst zahlst und der Mieter nicht: Hausgeld ohne Umlagen, Instandhaltung, Verwaltung.", "Geht von der Miete ab, steigt mit der Inflation und senkt die Steuer.", "15 bis 20 % der Kaltmiete."], ["rafaE", "Vermietete Immobilie", "Abschreibung pro Jahr", "Die jährliche Abschreibung auf das Gebäude.", "Senkt die Steuer auf die Miete, ohne dass Geld fließt. Endet 50 Jahre nach dem Kauf.", "Steht als AfA in der Anlage V deiner Steuererklärung."], ["rbuyY", "Vermietete Immobilie", "Kaufjahr", "In welchem Jahr du die Wohnung gekauft hast.", "Bestimmt, wann die Abschreibung endet.", ""], ["rtax", "Vermietete Immobilie", "Grenzsteuersatz im Berufsleben", "Dein Grenzsteuersatz im Berufsleben, mit Soli und Kirchensteuer.", "Mit diesem Satz wird der Überschuss aus der Vermietung besteuert; ein Verlust senkt deine Lohnsteuer. Ab der Entnahme rechnet der Rechner mit dem Tarif, zusammen mit der gesetzlichen Rente.", "Für viele Angestellte zwischen 30 und 42 %."], ["rOn", "Vermietete Immobilie", "Mit einbeziehen", "Ob eine vermietete Immobilie in die Rechnung eingeht.", "Gerechnet wird nur der Zufluss: Miete minus Kosten, Rate und Steuer. Ein Überschuss fließt ins Depot, eine Zuzahlung kommt aus dem Depot; ab der Entnahme zählt der Überschuss wie eine zweite Rente. Ein Verkauf wird nicht gerechnet.", "Netto heute und Sparrate ohne die Immobilie eingeben."], ["scen-l", "Markt", "Wie gut läuft die Börse?", "Welche Renditen der Rechner im Durchschnitt annimmt.", "„Eher schwach“ und „Wie früher“ sind feste Annahmen, „Individuell“ öffnet die eigenen Werte. Das Urteil zeigt die Spanne über beide Annahmen.", "Ein guter Plan trägt auch mit „Eher schwach“."], ["ter", "Markt", "Kosten pro Jahr", "Alle laufenden Kosten pro Jahr: Fondskosten (TER), Handel im Fonds, Depot und Kaufgebühren.", "Geht jedes Jahr von der Rendite aller Anlagen ab.", "Breite ETFs beim Neobroker: etwa 0,2 bis 0,3 %."], ["re", "Markt", "Aktien pro Jahr", "Die durchschnittliche Rendite weltweiter Aktien pro Jahr, vor Kosten, bei 2 % Inflation.", "Um diesen Wert schwanken die Börsenjahre zufällig, im realistischen Modell mit häufigeren Extremjahren.", "„Wie früher“ rechnet mit 7 %, „Eher schwach“ mit 5 %."], ["rb", "Markt", "Anleihen pro Jahr", "Die durchschnittliche Rendite der Anleihen pro Jahr, vor Kosten, bei 2 % Inflation.", "Im realistischen Modell folgt sie dem Zins: Steigt er, fallen Anleihen erst und bringen danach mehr.", "Kurze Laufzeiten bringen meist weniger, lange mehr."], ["rc", "Markt", "Geldmarkt pro Jahr", "Die durchschnittliche Rendite des Geldmarkts pro Jahr, bei 2 % Inflation.", "Folgt im realistischen Modell dem Zinsniveau, schwankt aber kaum.", "Etwa so viel wie die Inflation."], ["rg", "Markt", "Gold pro Jahr", "Die durchschnittliche Rendite von Gold pro Jahr, bei 2 % Inflation.", "Schwankt unabhängig von Aktien; im realistischen Modell steigt es bei Inflationsschüben etwas.", "Langfristig real etwa 0 %; 1971 bis 2025 in Euro 7,5 % im Jahr."], ["ve", "Markt", "Schwankung Aktien", "Wie stark Aktienjahre um den Durchschnitt schwanken.", "Mehr Schwankung heißt mehr sehr gute und sehr schlechte Jahre; das trifft vor allem in der Entnahme.", "Weltweite Aktien früher etwa 16 % im Jahr."], ["vb", "Markt", "Schwankung Anleihen", "Wie stark Anleihejahre schwanken; steht zugleich für die Laufzeit.", "Je höher, desto stärker fallen Anleihen, wenn der Zins steigt.", "Kurz etwa 2 %, gemischt 4 bis 5 %, lang 8 % und mehr."], ["vg", "Markt", "Schwankung Gold", "Wie stark Goldjahre schwanken.", "Gerechnet unabhängig von Aktien; das macht Gold eher zu gut.", "Etwa 15 %."], ["inf", "Markt", "Inflation im Durchschnitt", "Die durchschnittliche Inflation über die ganze Zeit.", "Alle Renditen und Steigerungen gelten bei 2 %. Ist sie höher, steigen Zinsen, Geldmarkt, Gold, Rente, PKV und Sparrate mit, Aktien zu drei Vierteln. Nachteile bleiben: Steuer auf Scheingewinne und ein fester Sparerpauschbetrag. Die Kreditrate wird dafür real leichter.", "Ziel der EZB: 2 %."], ["model-l", "Markt", "Rechenmodell", "Wie der Rechner den Zufall in die Zukünfte bringt.", "Realistisch: Extremjahre, schwankende Inflation und Zinsen, Anleihen fallen bei Inflationsschüben mit den Aktien. Einfach: normalverteilte Jahre und feste Inflation, mit freundlicheren Ergebnissen.", "Realistisch ist die ehrlichere Wahl."], ["fb-l", "Steuern", "Sparerpauschbetrag", "Wie viel Kapitalertrag pro Jahr steuerfrei bleibt.", "Wird jedes Jahr von den Erträgen abgezogen. Er bleibt über alle Jahre gleich hoch und ist dadurch real immer weniger wert.", "1.000 € allein, 2.000 € bei Zusammenveranlagung."], ["ks-l", "Steuern", "Kirchensteuer", "Ob auf deine Kapitalerträge Kirchensteuer anfällt, und wie viel.", "Erhöht die Steuer auf Gewinne etwas; die Abgeltungsteuer sinkt dafür ein wenig.", "8 % in Bayern und Baden-Württemberg, sonst 9 %."], ["bz", "Steuern", "Basiszins für die Vorabpauschale", "Der Basiszins, mit dem die Vorabpauschale berechnet wird.", "Vorabpauschale = Wert zum Jahresanfang × Basiszins × 0,7, höchstens der Wertzuwachs des Jahres. Im realistischen Modell schwankt er mit dem Zinsniveau.", "2026: 3,20 %."], ["when-l", "Härtetest", "Wann trifft die Krise?", "Wann die Krise beginnt.", "Ab diesem Zeitpunkt laufen die Märkte einige Jahre wie in der gewählten Krise, danach wieder zufällig.", "Am gefährlichsten ist eine Krise zum Start der Entnahme."], ["qgap-l", "Schnellansicht", "Wie viel brauchst du im Alter?", "Wie viel du im Alter im Verhältnis zu dem brauchst, was du vor der Rente zum Leben hast, oder ein fester Betrag.", "Mit Prozent ist das Ziel, was im letzten Jahr vor der Entnahme zum Leben bleibt: Netto minus Sparrate und minus Kredit, beziehungsweise was du von der frei gewordenen Kreditrate sparst. Das Depot füllt die Lücke zur Rente.", "100 % hält den Lebensstandard."], ["qwm-l", "Schnellansicht", "Kannst du in schlechten Börsenjahren etwas weniger ausgeben?", "Ob deine Entnahme sich nach der Börse richten darf.", "Flexibel: Nach schlechten Jahren sinkt die Rate um höchstens 10 % pro Jahr, nie unter die Mindestrate. Fest: Sie steigt jedes Jahr mit der Inflation, egal wie die Börse läuft.", "Flexibel macht den Plan deutlich sicherer."], ["qniv-l", "Schnellansicht", "Rentenniveau bei deinem Rentenbeginn", "Wie hoch das Rentenniveau sein wird, wenn deine Rente beginnt.", "Die Renteninformation rechnet mit heute 48 %. Ein niedrigeres Niveau kürzt deine Rente im gleichen Verhältnis.", "Bis 2031 sind 48 % festgeschrieben, für 2040 werden etwa 46,4 % erwartet."], ["qpg-l", "Schnellansicht", "Rentensteigerung pro Jahr", "Um wie viel die Rente im Schnitt pro Jahr steigt, gerechnet bei 2 % Inflation.", "Gilt von heute bis zum Rentenbeginn und danach. 2 % heißt: Sie behält ihre Kaufkraft.", "Die Rente folgt den Löhnen."], ["qpk-l", "Schnellansicht", "PKV-Beitrag steigt pro Jahr", "Um wie viel dein PKV-Beitrag im Schnitt pro Jahr steigt, gerechnet bei 2 % Inflation.", "Gilt bis zum Rentenbeginn und danach.", "Branchenschnitt 2006 bis 2026: 3,4 % pro Jahr."], ["qinf-l", "Schnellansicht", "Inflation im Durchschnitt", "Die durchschnittliche Inflation über die ganze Zeit.", "Ist sie höher als 2 %, steigen Zinsen, Rente, PKV und Sparrate mit, Aktien zu drei Vierteln. Nachteile bleiben: Steuer auf Scheingewinne und ein fester Sparerpauschbetrag.", "Ziel der EZB: 2 %."], ["qp-l", "Schnellansicht", "Wie legst du an?", "Wie viel deines Depots in Aktien liegt.", "Vorsichtig 30 %, ausgewogen 60 %, mutig 90 % Aktien, der Rest in Anleihen und 5 % im Geldmarkt. Mehr Aktien heißt mehr Rendite, aber auch größere Schwankung.", ""]];
 const S = { kvm: "gkv", ptm: "fix", wmode: "fix", swing: 10, band: 5, fb: 1000, ks: 0, sell: "fifo", scen: "o", model: "r", stress: "none", when: "ret", mode: "real", own: null };
 
 const fmts = {
   rv: v => eur(v), rdebt: v => eur(v), rlz: v => nf2.format(v) + " %", rlzb: v => v + " Jahre", rrate: v => eur(v), rrent: v => eur(v),
   rkost: v => eur(v), rafaE: v => eur(v), rbuyY: v => String(v), rtax: v => v + " %",
   lshare: v => v + " %", hshare: v => v + " %", inc0: v => eur(v), gapPct: v => v + " %", xtra: v => eur(v), xAge: v => v + " Jahre",
-  age0: v => v + " Jahre", cap: v => eur(v), gain0: v => v + " %", contrib: v => eur(v), cg: v => nf1.format(v) + " %",
+  age0: v => v + " Jahre", cap: v => eur(v), gain0: v => v + " %", contrib: v => eur(v), sg: v => nf2.format(v) + " %", sx: v => v + " %", lsshare: v => v + " %", fpS: v => v + " %",
   retAge: v => "mit " + v + " Jahren", age1: v => v + " Jahre", net: v => eur(v),
   dfloor: v => eur10(gv("net") * v / 100), wE: v => v + " %", wC: v => v + " %", wG: v => v + " %", rg: v => nf2.format(v) + " %", vg: v => v + " %",
   tUp: v => v == 0 ? "zum Rentenbeginn" : yrs(v) + " vorher", tPeak: v => v + " %", tDown: v => v == 0 ? "sofort" : yrs(v), tLate: v => v + " %",
@@ -1771,7 +1903,7 @@ const ranges = Object.keys(fmts);
 const NUMCFG = {
   rv: { u: "€", d: 0, soft: 1e7 }, rdebt: { u: "€", d: 0, soft: 1e7 }, rlz: { u: "%", d: 2 }, rlzb: { u: "Jahre", d: 0 }, rrate: { u: "€", d: 0, soft: 5e4 }, rrent: { u: "€", d: 0, soft: 5e4 },
   rkost: { u: "€", d: 0, soft: 1e4 }, rafaE: { u: "€", d: 0, soft: 1e5 }, rtax: { u: "%", d: 0 }, rbuyY: { u: "", d: 0, ng: 1 },
-  age0: { u: "Jahre", d: 0 }, cap: { u: "€", d: 0, soft: 2e7 }, gain0: { u: "%", d: 0 }, contrib: { u: "€", d: 0, soft: 1e5 }, cg: { u: "%", d: 1 },
+  age0: { u: "Jahre", d: 0 }, cap: { u: "€", d: 0, soft: 2e7 }, gain0: { u: "%", d: 0 }, contrib: { u: "€", d: 0, soft: 1e5 }, sg: { u: "%", d: 2 }, sx: { u: "%", d: 0 }, lsshare: { u: "%", d: 0 }, fpS: { u: "%", d: 0 },
   retAge: { pre: "mit", u: "Jahren", d: 0 }, age1: { u: "Jahre", d: 0 }, net: { u: "€", d: 0, soft: 5e4 }, dfloor: { u: "%", d: 0 },
   wE: { u: "%", d: 0 }, wC: { u: "%", d: 0 }, wG: { u: "%", d: 0 }, rg: { u: "%", d: 2 }, vg: { u: "%", d: 0 }, tUp: { u: "Jahre vorher", d: 0 }, tPeak: { u: "%", d: 0 }, tDown: { u: "Jahre", d: 0 }, tLate: { u: "%", d: 0 },
   lshare: { u: "%", d: 0 }, hshare: { u: "%", d: 0 }, inc0: { u: "€", d: 0, soft: 1e5 }, gapPct: { u: "%", d: 0 }, xtra: { u: "€", d: 0, soft: 2e4 }, xAge: { u: "Jahre", d: 0 },
@@ -1807,21 +1939,36 @@ function readParams(over) {
   const age0 = v("age0"), retAge = Math.max(v("retAge"), age0), age1 = Math.max(v("age1"), retAge + 1, age0 + 1);
   const off = S.when === "start" ? 0 : S.when === "pre5" ? Math.max(0, retAge - 5 - age0) : Math.max(0, retAge - age0);
   return Object.assign({
-    age0, retAge, age1, cap: v("cap"), gain0: v("gain0") / 100, contrib: v("contrib"), cg: v("cg") / 100, net: v("net"),
+    age0, retAge, age1, cap: v("cap"), gain0: v("gain0") / 100, contrib: v("contrib"), net: v("net"),
+    inc0: v("inc0"), sg: v("sg") / 100, sx: v("sx") / 100, steps: $("stepsOn").checked ? readSteps(age0, retAge) : [],
     wmode: S.wmode, indexed: $("idx").checked, dcut: S.swing / 100, dup: S.swing / 100, dfloor: v("dfloor") / 100, dcap: Infinity,
     wE: v("wE") / 100, wC: v("wC") / 100, wG: v("wG") / 100, band: S.band / 100,
     tent: $("tent").checked, tUp: v("tUp"), tPeak: v("tPeak") / 100, tDown: v("tDown"), tLate: v("tLate") / 100,
     re: v("re") / 100, rb: v("rb") / 100, rc: v("rc") / 100, rgo: v("rg") / 100, vg: v("vg") / 100, ve: v("ve") / 100, vb: v("vb") / 100, inf: v("inf") / 100, ter: v("ter") / 100,
-    extra: v("xtra"), xAge: v("xAge"), gapOn: $("gapOn").checked, gapLink: $("gapOn").checked && GAP ? { base: GAP.base, pct: GAP.pct } : null,
+    extra: v("xtra"), xAge: v("xAge"), gapOn: $("gapOn").checked, gapLink: $("gapOn").checked ? { pct: gv("gapPct") } : null,
     pOn: $("pOn").checked, pens: v("pens"), pAge: Math.min(Math.max(v("pAge"), retAge), age1 - 1), pg: v("pg") / 100, pniv: v("pniv") / 100, kvPriv: S.kvm === "pkv", pkv0: v("ppkv0"), ktg: v("ktg"), bel: v("bel"), pkvg: v("pkvg") / 100, ptax: v("ptax") / 100, ptaxAuto: S.ptm === "auto", tg: v("tg") / 100, kst: S.ks / 100, pkv: v("pkv") / 100, year0: new Date().getFullYear(),
     rOn: $("rOn").checked, rv: v("rv"), rdebt: v("rdebt"), rlz: v("rlz") / 100, rlzb: v("rlzb"), rlz2: v("lz2") / 100, rrate: v("rrate"), rrent: v("rrent"), rkost: v("rkost"), rafaE: v("rafaE"), rvac: RVAC,
     rmg: 0.02, rhg: 0, rbuyY: v("rbuyY"), rtax: v("rtax") / 100, rSaleAge: 0,
-    home: isHome(), debt: v("debt"), lz: v("lz") / 100, lzb: v("lzb"), lz2: v("lz2") / 100, lrate: v("lrate"), lshare: v("lshare") / 100, hshare: v("hshare") / 100, lsond: v("lsond"), fp: v("fp") / 100, sc: v("sc") / 100, hv: v("hv"), hg: v("hg") / 100,
+    home: isHome(), debt: v("debt"), lz: v("lz") / 100, lzb: v("lzb"), lz2: v("lz2") / 100, lrate: v("lrate"), lshare: v("lshare") / 100, lsshare: v("lsshare") / 100, hshare: v("hshare") / 100, lsond: v("lsond"), fp: v("fp") / 100, fpS: v("fpS") / 100, sc: v("sc") / 100, hv: v("hv"), hg: v("hg") / 100,
     flows: isHome() && $("flowsOn").checked ? readFlows(age0, age1) : [],
     model: S.model, stress: S.stress, off, rate: KS_RATE[S.ks], fb: S.fb, bz: v("bz") / 100, trick: S.sell === "trick",
   }, over || {});
 }
 
+// Gehaltsstufen aus den drei Zeilen lesen: ab Alter, Netto in heutiger Kaufkraft
+function readSteps(age0, retAge) {
+  const out = [];
+  [1, 2, 3].forEach(n => {
+    const ta = $(`s${n}-a`).value.trim(), tv = $(`s${n}-v`).value.trim(), a = Math.round(parseNum(ta)), v = parseNum(tv), h = $(`s${n}-h`);
+    h.dataset.err = "";
+    if (!ta && !tv) return;
+    if (!isFinite(a)) { h.dataset.err = "Bitte ein Alter eintragen."; return; }
+    if (a <= age0 || a >= retAge) { h.dataset.err = `Das Alter muss zwischen ${age0 + 1} und ${retAge - 1} liegen, also vor der Entnahme.`; return; }
+    if (!isFinite(v) || v < 0) { h.dataset.err = "Bitte ein Netto eintragen."; return; }
+    out.push({ n, age: a, y: a - age0, net: v });
+  });
+  return out.sort((x, y) => x.y - y.y);
+}
 // Einmalige Zahlungen aus den drei Zeilen lesen
 function readFlows(age0, age1) {
   const out = [];
@@ -1869,11 +2016,11 @@ const SCEN_NAME = { v: "Eher schwach", o: "Wie früher", e: "Individuell" };
 function updSums() {
   const g = id => gv(id), e = g("wE"), c = g("wC"), gd = g("wG"), b = Math.round((100 - e - c - gd) * 10) / 10;
   const set = (k, t) => { const el = $("sum-" + k); if (el) el.textContent = t; };
-  set("ansparen", `${g("age0")} Jahre · ${eurR(g("cap"))} angelegt · ${eur(g("contrib"))} im Monat`);
+  set("ansparen", `${g("age0")} Jahre · ${eurR(g("cap"))} angelegt · ${eur(g("contrib"))} im Monat · Gehalt +${nf2.format(g("sg"))} %` + ($("stepsOn").checked ? " · mit Gehaltsstufen" : ""));
   set("entnehmen", `ab ${g("retAge")} bis ${g("age1")} · ${eur(g("net"))} im Monat${gv("xtra") > 0 ? ` + ${eur(gv("xtra"))} bis ${gv("xAge")}` : ""}${$("pOn").checked ? " mit Rente" : ""} · ${S.wmode === "dyn" ? "flexibel" : "fest"}`);
   set("rente", $("pOn").checked ? `${eur(g("pens"))} brutto ab ${g("pAge")} · +${nf2.format(g("pg"))} % pro Jahr${gv("pniv") !== 48 ? ` · Niveau ${nf1.format(gv("pniv"))} %` : ""} · ${S.ptm === "auto" ? "Steuer nach Tarif" : "Steuer " + nf1.format(gv("ptax")) + " %"}${S.kvm === "pkv" ? " · privat versichert" : ""}` : "nicht einbezogen");
   set("miete", $("rOn").checked ? `Wert ${eurR(g("rv"))} · Restschuld ${eurR(g("rdebt"))} · Miete ${eur(g("rrent"))} · Rate ${eur(g("rrate"))}` : "nicht einbezogen");
-  set("haus", isHome() ? `Restschuld ${eurR(g("debt"))} · ${eur(g("lrate"))} Rate · Anteil Rate ${g("lshare")} % · Hauswert ${eurR(g("hv"))}, dir gehören ${g("hshare")} %` + ($("flowsOn").checked ? " · mit Einmalzahlungen" : "") : "nicht einbezogen");
+  set("haus", isHome() ? `Restschuld ${eurR(g("debt"))} · ${eur(g("lrate"))} Rate · Anteil Rate ${g("lshare")} %${g("lsshare") !== g("lshare") ? ` · Sondertilgung ${g("lsshare")} %` : ""} · danach ins Depot ${g("fp")} / ${g("fpS")} % · Hauswert ${eurR(g("hv"))}, dir gehören ${g("hshare")} %` + ($("flowsOn").checked ? " · mit Einmalzahlungen" : "") : "nicht einbezogen");
   set("aufteilung", `Aktien ${nf1.format(e)} % · Anleihen ${nf1.format(b)} % · Geldmarkt ${nf1.format(c)} %` + (gd > 0 ? ` · Gold ${nf1.format(gd)} %` : "") + ($("tent").checked ? " · Anleihezelt" : ""));
   set("fein", [gd > 0 && `Gold ${nf1.format(gd)} %`, $("tent").checked && "Anleihezelt", S.sell === "trick" && "Zweitdepot-Trick", `umschichten ${S.band ? "ab ±" + S.band + " Pkt." : "jedes Jahr"}`].filter(Boolean).join(" · "));
   set("markt", `${SCEN_NAME[S.scen]} · Aktien ${nf2.format(g("re"))} % · Kosten ${nf2.format(g("ter"))} % · Inflation ${nf2.format(g("inf"))} %` + (S.model === "s" ? " · einfaches Modell" : ""));
@@ -1896,27 +2043,37 @@ function syncPtax() {
     ? `Voreingestellt nach dem Steuertarif für deine Rente: ${nf1.format(ptaxTarif)} % auf den steuerpflichtigen Teil (allein veranlagt, Tarif steigt ${nf2.format(gv("tg"))} % pro Jahr). Hast du weitere Einkünfte, trag einen eigenen Satz ein.`
     : `Eigener Satz. Nach dem Steuertarif wären es für deine Rente etwa ${nf1.format(ptaxTarif)} %.`;
 }
-// Rentenlücke: Ziel im Alter aus dem heutigen Netto (ohne Sparrate, ohne Kreditrate wenn der Kredit vorher abbezahlt ist)
+// Rentenlücke: Ziel im Alter aus dem Netto vor der Entnahme, ohne Sparrate und ohne das, was an den Kredit geht oder davon gespart wird
 let GAP = null;
 function syncGap() {
   const on = $("gapOn").checked; $("gap-c").hidden = !on;
-  const p = readParams(), Y = Math.max(1, p.age1 - p.age0), RYg = Math.max(0, p.retAge - p.age0);
-  const sav = RYg > 0 ? gv("contrib") : 0;
-  let loan = 0, loanLate = false;
-  if (p.home && p.debt > 0) { const pay = loanPlan(p, Y, Infinity).payoff; if (pay != null && pay <= RYg) loan = (p.lrate + p.lsond / 12) * p.lshare; else loanLate = true; }
-  const base = Math.max(0, gv("inc0") - sav - loan), target = Math.round(base * gv("gapPct") / 100 / 50) * 50;
-  GAP = { on, inc0: gv("inc0"), sav, loan, loanLate, base, pct: gv("gapPct"), target };
+  const p = readParams(), g = gapBase(p), pct = gv("gapPct"), target = Math.round(g.base * pct / 100 / 50) * 50;
+  GAP = Object.assign(g, { on, inc0: gv("inc0"), pct, target, loanLate: p.home && p.debt > 0 && g.RY > 0 && !g.paidBefore });
   if (on) setV("net", Math.max(+$("net").min, target));
   $("net").disabled = on; $("net-n").readOnly = on;
 }
+// Gehaltsverlauf: Hinweise unter den Stufen und Zusammenfassung
+function syncSal() {
+  const p = readParams(), Y = Math.max(1, p.age1 - p.age0), RY = Math.max(0, p.retAge - p.age0), sp = salaryPath(p, Y);
+  $("steps-c").hidden = !$("stepsOn").checked;
+  [1, 2, 3].forEach(n => { const h = $(`s${n}-h`), st = p.steps.find(x => x.n === n);
+    h.textContent = h.dataset.err || (st ? `Mit ${st.age}: Netto etwa ${eur10(sp.NR[st.y])}, Sparrate ${eur10(sp.SR[st.y])} im Monat, in heutiger Kaufkraft.` : ""); });
+  const el = $("sal-h");
+  if (RY < 1) { el.textContent = ""; return; }
+  const ys = RY - 1, d = sp.NR[ys] - p.inc0;
+  let t = p.inc0 > 0 ? `Mit ${p.age0 + ys}, im letzten Jahr vor der Entnahme: Netto etwa ${eur10(sp.NR[ys])} im Monat, in heutiger Kaufkraft. Sparrate dann ${eur10(sp.SR[ys])}` : "Trag oben dein Netto heute ein, damit Gehaltssteigerung und Gehaltsstufen wirken.";
+  if (p.inc0 > 0) t += Math.abs(d) >= 5 && p.sx > 0 ? ` (${eur(p.contrib)} ${d > 0 ? "plus" : "minus"} ${Math.round(p.sx * 100)} % von ${eur10(Math.abs(d))} ${d > 0 ? "Mehrverdienst" : "weniger Netto"}).` : ".";
+  if (p.steps.length) t += " Die Renteninformation geht davon aus, dass du weiter so verdienst wie zuletzt. Verdienst du später mehr oder weniger, fällt auch die Rente höher oder niedriger aus; der Rechner passt sie nicht an.";
+  el.textContent = t;
+}
 function syncOutputs() {
-  syncPkv(); syncGap(); syncPtax();
+  syncPkv(); syncGap(); syncPtax(); syncSal();
   const a0 = gv("age0"), ra = $("retAge"), a1 = $("age1");
   ra.min = a0; if (gv("retAge") < a0) setV("retAge", a0);
   a1.min = Math.min(100, Math.max(gv("retAge") + 1, a0 + 1)); if (gv("age1") < +a1.min) setV("age1", +a1.min);
   { const pa = $("pAge"); pa.min = Math.max(60, gv("retAge")); pa.max = Math.max(+pa.min, Math.min(75, +a1.value - 1)); setV("pAge", Math.min(Math.max(pAgeWant, +pa.min), +pa.max)); showNum("pAge"); }
   const pOnNow = $("pOn").checked;
-  $("net-l").textContent = pOnNow ? "Gewünschtes Netto-Einkommen im Alter" : "Entnahme pro Monat";
+  $("net-l").firstChild.nodeValue = pOnNow ? "Gewünschtes Netto-Einkommen im Alter" : "Entnahme pro Monat";
   $("net-h").textContent = $("gapOn").checked ? "Aus der Rentenlücke berechnet (unter „Gesetzliche Rente“). Ändern über den Anteil, den du im Alter brauchst." : pOnNow ? "Rente plus Depot zusammen, nach Steuern, in heutiger Kaufkraft." : "Nach Steuern, zusätzlich zur gesetzlichen Rente, in heutiger Kaufkraft.";
   { const xa = $("xAge"); xa.min = Math.min(100, gv("retAge") + 1); xa.max = Math.max(+xa.min, gv("age1")); if (gv("xAge") < +xa.min) setV("xAge", +xa.min); if (gv("xAge") > +xa.max) setV("xAge", +xa.max); $("xAge-c").hidden = !(gv("xtra") > 0); }
   $("wC").max = 100 - gv("wE"); if (gv("wC") > 100 - gv("wE")) setV("wC", 100 - gv("wE"));
@@ -1925,6 +2082,10 @@ function syncOutputs() {
   ["tPeak", "tLate"].forEach(id => { $(id).max = 100 - fixW; if (gv(id) > 100 - fixW) setV(id, 100 - fixW); });
   ranges.forEach(showNum);
   $("dfloor-u").textContent = "% · " + fmts.dfloor(gv("dfloor"));
+  { const rO = gv("lrate") * gv("lshare") / 100, sO = gv("lsond") * gv("lsshare") / 100;
+    $("lsshare-u").textContent = "% · " + eur(sO) + " im Jahr";
+    $("fp-u").textContent = "% · " + eur(rO * gv("fp") / 100) + " im Monat";
+    $("fpS-u").textContent = "% · " + eur(sO * gv("fpS") / 100) + " im Jahr"; }
   const e = gv("wE"), c = gv("wC"), g = gv("wG"), b = Math.round((100 - e - c - g) * 10) / 10;
   $("mx-e").style.width = e + "%"; $("mx-b").style.width = b + "%"; $("mx-c").style.width = c + "%"; $("mx-g").style.width = g + "%";
   $("mixl").innerHTML = `<span><i class="dot" style="background:var(--eq)"></i>Aktien <b>${nf1.format(e)} %</b></span><span><i class="dot" style="background:var(--bd)"></i>Anleihen <b>${nf1.format(b)} %</b></span><span><i class="dot" style="background:var(--mm)"></i>Geldmarkt <b>${nf1.format(c)} %</b></span>` + (g > 0 ? `<span><i class="dot" style="background:var(--gd)"></i>Gold <b>${nf1.format(g)} %</b></span>` : "");
@@ -2111,9 +2272,9 @@ function renderLev(d, p) {
   const row = (l, b, cls) => `<li><button type="button" class="levbtn" data-li="${ri++}" title="Übernehmen"><span>${esc(l)}</span><b class="${cls}">${esc(b)}</b></button></li>`;
   const incl = p.pOn ? "Wunscheinkommen" : "Entnahme";
   const L = {
-    contrib: i => { const z = p.gapLink ? `, Ziel im Alter dann ${eur(Math.max(100, Math.round(Math.max(0, p.gapLink.base - i.v) * p.gapLink.pct / 100 / 50) * 50))}` : "";
+    contrib: i => { const z = p.gapLink && i.t ? `, Ziel im Alter dann ${eur(i.t)}` : "";
       return d.mode === "below" ? (i.ok ? `Sparrate um ${eur(i.v)} erhöhen, auf ${eur(p.contrib + i.v)} im Monat${z}` : `Sparrate: auch ${eur(i.v)} mehr im Monat reichen allein nicht`) : `Sparrate ${eur(i.v)} höher${z}`; },
-    contribMinus: i => `Sparrate ${eur(i.v)} niedriger` + (p.gapLink ? `, Ziel im Alter dann ${eur(Math.max(100, Math.round((p.gapLink.base + i.v) * p.gapLink.pct / 100 / 50) * 50))}` : ""),
+    contribMinus: i => `Sparrate ${eur(i.v)} niedriger` + (p.gapLink && i.t ? `, Ziel im Alter dann ${eur(i.t)}` : ""),
     dyn: i => d.mode === "below" ? "Rate flexibel statt fest" : "Rate darf sich anpassen (flexibel)",
     later: i => d.mode === "below" && !i.ok ? `Später beginnen: auch ${i.v} Jahre später reichen allein nicht` : `${i.v}\u00a0${i.v === 1 ? "Jahr" : "Jahre"} später beginnen, mit ${p.retAge + i.v}`,
     earlier: i => `${i.v} Jahre früher, mit ${p.retAge - i.v}`,
@@ -2312,24 +2473,34 @@ function render() {
       $("pkv-h").textContent = `Mit ${p.age0 + pl.PY} (${pl.year}): PKV-Beitrag etwa ${eur10(f.prem)} im Monat (ohne die wegfallenden Teile und den 10-%-Zuschlag${p.bel ? ", nach Entlastung" : ""}). Die Rentenversicherung zahlt ${eur10(f.zus)} dazu${f.zus >= f.prem / 2 - 0.5 ? " (die Hälfte des Beitrags, mehr gibt es nicht)" : ""}. Du zahlst ${eur10(f.kv)} im Monat, in heutiger Kaufkraft etwa ${eur10(f.kv / dfl)}.`; } }
   if (GAP) {
     const pl = r.pension && r.pension.first ? r.pension : null, nr = p.pOn && pl ? pl.first.net / Math.pow(1 + p.inf, pl.PY) : 0, ag = pl ? p.age0 + pl.PY : p.retAge;
-    const parts = [`Netto ${eur(GAP.inc0)}`]; if (GAP.sav) parts.push(`Sparrate ${eur(GAP.sav)}`); if (GAP.loan) parts.push(`Kreditrate ${eur(Math.round(GAP.loan))}`);
+    const parts = [GAP.RY > 0 ? `Netto mit ${GAP.age} ${eur10(GAP.net)}` : `Netto ${eur(GAP.net)}`]; if (GAP.sav >= 0.5) parts.push(`Sparrate ${eur10(GAP.sav)}`);
+    if (GAP.pay >= 0.5) parts.push(`Kredit ${eur10(GAP.pay)}`); if (GAP.saved >= 0.5) parts.push(`gespart aus frei gewordener Rate und Sondertilgung ${eur10(GAP.saved)}`);
     const gap = Math.max(0, GAP.target - nr), gapX = Math.max(0, GAP.target + p.extra - nr);
     let t = `Ziel im Alter: (${parts.join(" − ")}) × ${GAP.pct} % = ${eur(GAP.target)} im Monat. `;
     t += p.pOn ? `Gesetzliche Rente mit ${ag} netto, in heutiger Kaufkraft: etwa ${eur10(nr)}. ` : "Ohne eingerechnete Rente muss das Depot das ganze Ziel liefern. ";
     t += gap > 0 ? `Rentenlücke: etwa ${eur10(gap)} im Monat` : "Die Rente deckt das Ziel bereits, es gibt keine Lücke";
     if (p.extra > 0) t += `, in den aktiven Jahren bis ${p.xAge} mit dem Extra etwa ${eur10(gapX)}`;
     t += ".";
-    if (GAP.loanLate) t += " Die Kreditrate ist nicht abgezogen, weil der Kredit erst nach dem Start der Entnahme abbezahlt ist; das Depot zahlt sie dann zusätzlich.";
+    if (GAP.paidBefore) { const spent = Math.max(0, GAP.rate + GAP.soti - GAP.saved);
+      t += ` Der Kredit ist vorher abbezahlt. Gespart ist, was du von der frei gewordenen Rate und Sondertilgung ins Depot leitest${spent >= 5 ? `; die übrigen ${eur10(spent)} im Monat gibst du aus, und so viel mehr soll das Depot auch im Alter liefern` : ""}.`; }
+    else if (GAP.loanLate) t += " Der Kredit läuft noch, wenn die Entnahme beginnt. Die Rate ist deshalb abgezogen und wird bis zum Kreditende zusätzlich aus dem Depot bezahlt.";
+    if (Math.abs(GAP.net - GAP.inc0) >= 5 && GAP.RY > 0) t += ` Netto und Sparrate gelten für das letzte Jahr vor der Entnahme (heute ${eur(GAP.inc0)} Netto).`;
     $("gap-h").textContent = t;
   }
   if (p.home && p.debt > 0) {
-    const pa = r.payoff, mo = eur((p.lrate + p.lsond / 12) * p.lshare * p.fp), sale = p.flows.find(f => f.type === "sale");
+    const pa = r.payoff, sale = p.flows.find(f => f.type === "sale"), K = loanShares(p), rO = K.rateFull / 12, sO = K.sotiFull;
     let t;
     if (pa == null) t = sale ? `Der Kredit ist bis zum Hausverkauf mit ${sale.age} nicht abbezahlt; die Restschuld wird aus dem Erlös getilgt.` : `Mit dieser Rate wird der Kredit nicht abbezahlt, bevor das Geld bis ${p.age1} reichen soll. Die Rate deckt kaum mehr als die Zinsen.`;
     else {
       const age = p.age0 + pa, ageS = nf1.format(Math.round(age * 10) / 10);
-      t = age <= p.retAge ? (p.fp > 0 ? `Abbezahlt mit ${ageS} Jahren. Ab dann fließen ${mo} im Monat zusätzlich in den Sparplan (${Math.round(p.fp * 100)} % von deinem Anteil an Rate und Sondertilgung, ${eur((p.lrate + p.lsond / 12) * p.lshare)}).` : `Abbezahlt mit ${ageS} Jahren. Danach fließt nichts zusätzlich ins Depot.`)
-        : `Abbezahlt erst mit ${ageS} Jahren, also nach dem Start der Entnahme. Bis dahin wird die Rate zusätzlich aus dem Depot genommen.`;
+      if (age <= p.retAge) {
+        const L0 = loanPlan(p, Math.max(1, p.age1 - p.age0), Infinity), RY = Math.max(0, p.retAge - p.age0); let sum = 0;
+        for (let y = 0; y < RY; y++) sum += freedOf(L0, y, K).saved;
+        const inR = rO * K.fpR, inS = sO * K.fpS, yrsL = Math.max(0, Math.round(p.retAge - age));
+        t = `Abbezahlt mit ${ageS} Jahren. Ab dann frei: deine Rate von ${eur(rO)} im Monat` + (sO > 0 ? ` und deine Sondertilgung von ${eur(sO)} im Jahr.` : ".");
+        t += inR + inS > 0.5 ? ` Davon gehen ${[inR > 0.5 && eur(inR) + " im Monat", inS > 0.5 && eur(inS) + " im Jahr"].filter(Boolean).join(" und ")} zusätzlich ins Depot${yrsL > 0 ? `, bis zur Entnahme etwa ${yrs(yrsL)} lang, zusammen rund ${eurR(sum)} ohne Rendite` : ""}.` : " Davon geht nichts zusätzlich ins Depot.";
+        if (K.fpR < 1 || (sO > 0 && K.fpS < 1)) t += " Den Rest gibst du aus; dadurch steigt auch dein Ziel im Alter.";
+      } else t = `Abbezahlt erst mit ${ageS} Jahren, also nach dem Start der Entnahme. Bis dahin wird deine Rate von ${eur(rO)} im Monat zusätzlich aus dem Depot genommen; Sondertilgungen enden mit der Entnahme.`;
     }
     const L2 = loanPlan(p, Math.max(1, p.age1 - p.age0), Infinity);
     if (L2.rate2 > p.lrate + 0.5) t += ` Nach der Zinsbindung reicht die Rate nicht mehr für Zins und 1 % Tilgung und steigt auf ${eur(Math.round(L2.rate2))}. Dein Anteil an der Differenz (${eur(Math.round((L2.rate2 - p.lrate) * p.lshare))}) geht bis zur Rente von der Sparrate ab.`;
@@ -2470,14 +2641,14 @@ const tx = id => ($(id) ? $(id).textContent.trim() : "");
 function pdfInputs() {
   const p = last.p, r = last.r, pc = v => nf2.format(Math.round(v * 10000) / 100) + " %", S2 = [];
   const sec = (t, rows) => S2.push([t, rows.filter(Boolean)]);
-  sec("Ansparen", [["Alter heute", p.age0 + " Jahre"], GAP && GAP.on && ["Netto heute", eur(GAP.inc0) + " im Monat"], ["Schon angelegt", eur(p.cap) + (p.cap > 0 ? `, davon ${pc(p.gain0)} Gewinn` : "")], ["Sparrate pro Monat", eur(p.contrib) + (p.cg > 0 ? `, steigt um ${pc(p.cg)} pro Jahr` : ", bleibt gleich")]]);
+  sec("Ansparen", [["Alter heute", p.age0 + " Jahre"], ["Netto heute", eur(p.inc0) + ` im Monat, steigt ${pc(p.sg)} pro Jahr` + (p.steps.length ? "; " + p.steps.map(s => `ab ${s.age}: ${eur(s.net)}`).join(", ") + " (heutige Kaufkraft)" : "")], ["Schon angelegt", eur(p.cap) + (p.cap > 0 ? `, davon ${pc(p.gain0)} Gewinn` : "")], ["Sparrate pro Monat", eur(p.contrib) + `, behält ihre Kaufkraft; dazu ${Math.round(p.sx * 100)} % vom Mehrverdienst`], tx("sal-h") && ["Gehalt und Sparrate", tx("sal-h")]]);
   sec("Entnehmen", [["Zeitraum", `ab ${p.retAge} bis ${p.age1}`], [p.pOn ? "Gewünschtes Netto-Einkommen" : "Entnahme pro Monat", eur(p.net) + " nach Steuern, heutige Kaufkraft"],
     p.extra > 0 && ["Zusätzlich in den aktiven Jahren", `${eur(p.extra)} im Monat bis ${p.xAge}`],
     ["Rate", p.wmode === "dyn" ? `flexibel, ±${S.swing} % pro Jahr, nie unter ${Math.round(p.dfloor * 100)} % (${eur10(p.net * p.dfloor)})` : "fest" + (p.indexed ? ", behält ihre Kaufkraft" : ", bleibt nominal gleich")]]);
   if (p.pOn) { const f = r.pension && r.pension.first; sec("Gesetzliche Rente", [["Rente laut Renteninformation", eur(p.pens) + " brutto, heutige Werte"], ["Rente ab", p.pAge + " Jahren"], ["Steigerung pro Jahr", pc(p.pg)], ["Rentenniveau bei Rentenbeginn", pc(p.pniv) + (Math.abs(p.pniv - 0.48) > 1e-9 ? " (Renteninformation: 48 %)" : "")], ["Steuer auf die Rente", p.ptaxAuto ? `nach Tarif, Tarif steigt ${pc(p.tg)} pro Jahr; im ersten Jahr ${f ? nf1.format(f.rate * 100) + " % auf den steuerpflichtigen Teil" : ""}` : pc(p.ptax) + (ptaxLinked ? " fest, voreingestellt nach Tarif" : " fest, selbst eingetragen")], GAP && GAP.on && ["Rentenlücke schließen", tx("gap-h")], ["Kranken- und Pflegeversicherung", p.kvPriv ? `privat: heute ${eur(p.pkv0)} gesamt${p.ktg ? `, davon ${eur(p.ktg)} fällt mit der Rente weg` : ""}${p.bel ? `, Entlastung ${eur(p.bel)}` : ""}, steigt ${pc(p.pkvg)} pro Jahr. ${tx("pkv-h")}` : `${pc(p.pkv)}, heute ${eur(p.pens * p.pkv)} im Monat${pkvEur != null ? " (selbst eingetragen)" : ""}`], f && ["Netto im ersten Jahr", `${eur10(f.net)} im Monat, heutige Kaufkraft etwa ${eur10(f.net / Math.pow(1 + p.inf, r.pension.PY))}`]]); }
   else sec("Gesetzliche Rente", [["", "nicht einbezogen"]]);
   if (p.rOn) sec("Vermietete Immobilie", [["Marktwert heute", eur(p.rv) + ", ohne Schwankung angenommen"], ["Restschuld heute", eur(p.rdebt)], ["Sollzins", pc(p.rlz) + `, noch ${p.rlzb} Jahre, danach ${pc(p.rlz2)}`], ["Rate pro Monat", eur(p.rrate)], ["Kaltmiete pro Monat", eur(p.rrent) + `, ${pc(p.rvac)} Mietausfall`], ["Eigene Kosten pro Monat", eur(p.rkost)], ["Abschreibung pro Jahr", eur(p.rafaE) + `, bis ${p.rbuyY + 50}`], ["Grenzsteuersatz im Berufsleben", pc(p.rtax)], ["Gerechnet", "nur der Zufluss, ohne Verkauf; Miete und Kosten steigen mit der Inflation"]]);
-  if (p.home) sec("Eigenes Haus", [["Restschuld heute", eur(p.debt)], ["Sollzins", pc(p.lz) + `, noch ${p.lzb} Jahre, danach ${pc(p.lz2)}`], ["Rate pro Monat", eur(p.lrate)], ["Dein Anteil an Rate und Sondertilgung", Math.round(p.lshare * 100) + " %"], ["Dein Anteil am Haus", Math.round(p.hshare * 100) + " %"], ["Sondertilgung pro Jahr", eur(p.lsond)], ["Nach Kreditende ins Depot", pc(p.fp)], ["Hauswert heute", eur(p.hv) + (p.hg ? `, ${pc(p.hg)} pro Jahr über der Inflation` : "")], tx("loan-h") && ["Kredit", tx("loan-h")],
+  if (p.home) sec("Eigenes Haus", [["Restschuld heute", eur(p.debt)], ["Sollzins", pc(p.lz) + `, noch ${p.lzb} Jahre, danach ${pc(p.lz2)}`], ["Rate pro Monat", eur(p.lrate)], ["Dein Anteil an der Rate", Math.round(p.lshare * 100) + " %"], ["Dein Anteil am Haus", Math.round(p.hshare * 100) + " %"], ["Sondertilgung pro Jahr", eur(p.lsond) + `, davon zahlst du ${Math.round(p.lsshare * 100)} %, endet mit der Entnahme`], ["Nach Kreditende ins Depot", `von der Rate ${Math.round(p.fp * 100)} %, von der Sondertilgung ${Math.round(p.fpS * 100)} %`], ["Hauswert heute", eur(p.hv) + (p.hg ? `, ${pc(p.hg)} pro Jahr über der Inflation` : "")], tx("loan-h") && ["Kredit", tx("loan-h")],
     ...p.flows.map(f => ["Einmalzahlung mit " + f.age, f.type === "sale" ? `Hausverkauf${f.label !== "Hausverkauf" ? " (" + f.label + ")" : ""}, ${pc(p.sc)} Verkaufskosten` : `${f.type === "out" ? "Ausgabe" : "Einnahme"} ${eur(f.amt)} (${f.label})`])]);
   else sec("Eigenes Haus", [["", "nicht einbezogen"]]);
   const wB = 1 - p.wE - p.wC - p.wG;
@@ -2609,6 +2780,20 @@ $("pdf-b").addEventListener("click", pdfSave);
 if (window.claude && typeof window.claude.use === "function") window.claude.use("downloads").then(d => { DL = d; $("pdf-b").hidden = !d; }).catch(() => {});
 else $("pdf-b").hidden = false;
 
+/* ---------- ⓘ-Erklärungen ---------- */
+// Ein kleiner Knopf neben dem Feldnamen klappt die Erklärung direkt unter dem Feld auf; wandert mit, wenn das Feld in die Schnellansicht verschoben wird
+INFO.forEach(([k, , name, was, wie, typ]) => {
+  const a = document.querySelector(`label[for="${k}"]`) || $(k); if (!a) return;
+  const id = "ib-" + k, b = document.createElement("button"), box = document.createElement("div");
+  b.type = "button"; b.className = "ib"; b.setAttribute("aria-expanded", "false"); b.setAttribute("aria-controls", id); b.setAttribute("aria-label", "Erklärung zu „" + name + "“");
+  box.className = "ibox"; box.id = id; box.hidden = true;
+  box.innerHTML = `<p><b>Was trägst du ein?</b> ${esc(was)}</p><p><b>Was macht der Rechner damit?</b> ${esc(wie)}</p>` + (typ ? `<p><b>Typisch:</b> ${esc(typ)}</p>` : "");
+  a.appendChild(b);
+  const head = a.parentElement;
+  if (head.classList.contains("ctl-head")) head.parentElement.appendChild(box); else if (head.classList.contains("check")) head.appendChild(box); else a.after(box);
+  b.addEventListener("click", e => { e.preventDefault(); e.stopPropagation(); const show = box.hidden; box.hidden = !show; b.setAttribute("aria-expanded", String(show)); });
+});
+
 /* ---------- Ereignisse ---------- */
 $("lev").addEventListener("click", e => { const b = e.target.closest(".levbtn"); if (b) applyLever(+b.dataset.li); });
 $("lev-ub").addEventListener("click", undoLever);
@@ -2649,7 +2834,10 @@ $("pens").addEventListener("input", syncPkv); $("pens-n").addEventListener("chan
   const commit = () => { const x = parseNum(el.value); if (isFinite(x) && x >= 0) { pkvEur = Math.round(x); } syncPkv(); showNum("pkv"); schedule(); };
   el.setAttribute("aria-label", "Kranken- und Pflegeversicherung in Euro pro Monat");
   el.addEventListener("change", commit); el.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); commit(); el.blur(); } }); el.addEventListener("focus", () => el.select()); }
-["idx", "tent", "flowsOn", "pOn", "gapOn"].forEach(id => $(id).addEventListener("change", schedule));
+["idx", "tent", "flowsOn", "pOn", "gapOn", "stepsOn"].forEach(id => $(id).addEventListener("change", schedule));
+[1, 2, 3].forEach(n => ["a", "v"].forEach(k => { const el = $(`s${n}-${k}`);
+  el.addEventListener("change", () => { if (k === "v") { const x = parseNum(el.value); if (isFinite(x)) el.value = nf0.format(Math.max(0, x)); } schedule(); });
+  el.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); el.blur(); } }); }));
 $("home").addEventListener("change", schedule);
 $("rOn").addEventListener("change", schedule);
 $("bz").addEventListener("input", syncAll); $("bz-n").addEventListener("change", syncAll);
@@ -2681,7 +2869,7 @@ $("reset").addEventListener("click", () => {
   Object.keys(NUMV).forEach(k => delete NUMV[k]); pkvEur = null; ptaxLinked = true; pAgeWant = DEFAULTS.pAge;
   $("sec-haus").open = false;
   lateLinked = true;
-  [1, 2, 3].forEach(n => { $(`f${n}-t`).value = ""; ["a", "v", "l"].forEach(k => { $(`f${n}-${k}`).value = ""; }); });
+  [1, 2, 3].forEach(n => { $(`f${n}-t`).value = ""; ["a", "v", "l"].forEach(k => { $(`f${n}-${k}`).value = ""; }); ["a", "v"].forEach(k => { $(`s${n}-${k}`).value = ""; }); });
   Object.entries(ORIGMAX).forEach(([k, m]) => { $(k).max = m; });
   Object.entries(DEFAULTS).forEach(([k, v]) => { const el = $(k); if (el.type === "checkbox") el.checked = v; else el.value = v; });
   Object.assign(S, { kvm: "gkv", ptm: "fix", wmode: "fix", swing: 10, band: 5, fb: 1000, ks: 0, sell: "fifo", model: "r", stress: "none", when: "ret", own: null });
@@ -2735,7 +2923,7 @@ if ($("qk")) {
   function setView(v) {
     view = v; VIEWNOW = v; try { localStorage.setItem("aer-app-view2", v); } catch (e) {}
     document.querySelectorAll("[data-view]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.view === v)));
-    unmount(); $("qk").hidden = v !== "quick"; document.querySelector(".grid").hidden = v !== "full";
+    unmount(); $("qk").hidden = v !== "quick"; document.querySelector(".grid").hidden = v !== "full"; $("why-q").hidden = v !== "quick";
     if (v === "quick") { mount("#qk"); syncQk(); }
     if (last) { render(); if (v === "quick") startSide(last.p); }
     updBar();
@@ -2744,7 +2932,7 @@ if ($("qk")) {
   document.querySelectorAll("[data-kvm],[data-ptm]").forEach(b => b.addEventListener("click", () => { if (view === "quick") setTimeout(syncQk, 0); }));
   document.querySelectorAll("[data-wmode],[data-scen],[data-stress],[data-when]").forEach(b => b.addEventListener("click", () => { if (view === "quick") syncQk(); }));
   $("reset").addEventListener("click", () => setTimeout(() => { if (view === "quick") syncQk(); }, 0));
-  ["xtra", "cg", "age1", "ter", "lz2", "hv", "hshare", "rlz", "rlzb", "rkost", "rtax", "ptax", "tg", "pkv", "dfloor", "net"].forEach(id => $(id).addEventListener("input", () => { if (view === "quick") qmSums(); }));
+  ["xtra", "sg", "sx", "fp", "fpS", "age1", "ter", "lz2", "hv", "hshare", "rlz", "rlzb", "rkost", "rtax", "ptax", "tg", "pkv", "dfloor", "net"].forEach(id => $(id).addEventListener("input", () => { if (view === "quick") qmSums(); }));
 
   let qs = 1; const QN = 5, QL = ["Heute", "Rente", "Haus", "Plan", "Ergebnis"];
   const pf0 = x => nf1.format(Math.round(x * 1000) / 10).replace(/,0$/, "") + " %";
@@ -2752,7 +2940,7 @@ if ($("qk")) {
   const WHEN_TXT = { start: "gleich zu Beginn", pre5: "5 Jahre vor der Entnahme", ret: "zum Start der Entnahme" };
   // Zugeklappte „Mehr Angaben“ zeigen ihre aktuellen Werte
   function qmSums() {
-    $("qm-1").textContent = gv("cg") > 0 ? `Sparrate steigt ${pn(gv("cg"))} pro Jahr` : "Sparrate bleibt gleich";
+    $("qm-1").textContent = `Gehalt steigt ${pn(gv("sg"))} pro Jahr · ${gv("sx")} % vom Mehrverdienst gespart` + ($("stepsOn").checked ? " · mit Gehaltsstufen" : "");
     $("qm-2").textContent = `Steuer ${S.ptm === "auto" ? "nach Tarif" : pn(gv("ptax"))} · Rente steigt ${pn(gv("pg"))} pro Jahr` + (S.kvm === "pkv" ? "" : ` · KV ${pn(gv("pkv"))}`);
     $("qm-3").textContent = `Anschlusszins ${pn(gv("lz2"))} · Hauswert ${eurR(gv("hv"))}, dir gehören ${gv("hshare")} %`;
     $("qm-4").textContent = `Zins ${pn(gv("rlz"))} für ${yrs(gv("rlzb"))} · Kosten ${eur(gv("rkost"))} im Monat · Steuersatz ${gv("rtax")} %`;
@@ -2780,7 +2968,7 @@ if ($("qk")) {
     const gp = gv("gapPct"), gon = $("gapOn").checked;
     document.querySelectorAll("[data-qgap]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.qgap === "fix" ? !gon : gon && +b.dataset.qgap === gp)));
     $("qk-net").hidden = gon;
-    $("qgap-h").textContent = gon && GAP ? `Ziel: ${eur(GAP.target)} im Monat in heutiger Kaufkraft (Netto ${eur(GAP.inc0)}${GAP.sav ? ` ohne Sparrate` : ""}${GAP.loan ? ` und ohne Kreditrate, weil der Kredit vorher abbezahlt ist` : ""}, mal ${gp} %).` + ([100, 120, 150].includes(gp) ? "" : " Eigener Anteil aus der ausführlichen Ansicht.")
+    $("qgap-h").textContent = gon && GAP ? `Ziel: ${eur(GAP.target)} im Monat in heutiger Kaufkraft (Netto ${GAP.RY > 0 ? "mit " + GAP.age : "heute"} ${eur10(GAP.net)}${GAP.sav >= 0.5 ? ", ohne Sparrate" : ""}${GAP.pay >= 0.5 ? ", ohne Kreditrate" : ""}${GAP.saved >= 0.5 ? ", ohne das, was du von der frei gewordenen Kreditrate sparst" : ""}, mal ${gp} %).` + ([100, 120, 150].includes(gp) ? "" : " Eigener Anteil aus der ausführlichen Ansicht.")
       : $("pOn").checked ? "Du legst fest, wie viel Netto du im Alter haben willst: Rente und Depot zusammen." : "Du legst fest, wie viel das Depot im Monat liefern soll.";
     document.querySelectorAll("[data-qwm]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.qwm === S.wmode)));
     $("qwm-h").textContent = S.wmode === "dyn" ? `Nach schlechten Jahren sinkt die Rate um höchstens 10 % pro Jahr, aber nie unter ${Math.round(gv("dfloor"))} % vom Ziel. Das macht den Plan deutlich sicherer.` : "Die Rate bleibt immer gleich hoch, auch nach einem Crash.";
@@ -2811,13 +2999,13 @@ if ($("qk")) {
     const val = k => k === curKey ? r.success : alt ? alt.success : null;
     const tag = S.stress !== "none" ? `<span class="tag">mit Härtetest</span>` : "";
     const tile = (k, lab, sub) => { const x = val(k); const cls = x == null ? "" : verdictClass(Math.round(x * 100))[0];
-      return `<button type="button" class="qk-t ${cls}" data-qsc="${k}" aria-pressed="${k === curKey}"><span class="l">${lab}</span><b>${x == null ? "…" : succTxt(x).replace("etwa ", "≈ ").replace(" %", " %")}</b><span class="s">${sub}</span>${tag}</button>`; };
+      return `<button type="button" class="qk-t ${cls}" data-qsc="${k}" aria-pressed="${k === curKey}"><span class="l">${lab}</span><b>${x == null ? "…" : succTxt(x).replace("etwa ", "≈ ").replace(" %", " %")}</b><span class="s">${sub}</span>${tag}</button>`; };
     const first = own ? tile("e", "Deine Annahmen", "aus der ausführlichen Ansicht") : tile("o", "Normal", "Börse wie früher");
     let h = `<h3>Wie gut läuft die Börse?</h3><div class="qk-two">${first}${tile("v", "Vorsichtig", "Börse eher schwach")}</div>`;
     h += `<p>So oft reicht das Geld bis ${p.age1}. Tippe auf eine Kachel: Urteil, Stellschrauben und Diagramme rechnen dann damit.</p>`;
     $("qk-res").innerHTML = h;
     $("qk-res").querySelectorAll("[data-qsc]").forEach(b => b.addEventListener("click", () => qkScen(b.dataset.qsc)));
-    $("qk-ass").textContent = `Fest im Hintergrund, änderbar unter „Ausführlich“: ${p.home ? "die Hälfte der frei werdenden Kreditrate wird gespart".replace("die Hälfte", p.fp === 0.5 ? "die Hälfte" : pf0(p.fp)) + "; " : ""}${p.rOn ? `vermietete Immobilie nur als Zufluss, ohne Verkauf, Mietausfall ${pf0(p.rvac)}, Miete und Kosten steigen mit der Inflation, Abschreibung ${eur(p.rafaE)} pro Jahr; ` : ""}Gold, Anleihezelt, Einmalzahlungen und Verkaufsreihenfolge. Gerechnet mit 2.000 möglichen Zukünften und deutschen Steuern wie im echten Depot. Modellrechnung, keine Prognose und keine Anlage-, Steuer- oder Rechtsberatung.`;
+    $("qk-ass").textContent = `Fest im Hintergrund, änderbar unter „Ausführlich“: ${p.rOn ? `vermietete Immobilie nur als Zufluss, ohne Verkauf, Mietausfall ${pf0(p.rvac)}, Miete und Kosten steigen mit der Inflation, Abschreibung ${eur(p.rafaE)} pro Jahr; ` : ""}Gold, Anleihezelt, Einmalzahlungen und Verkaufsreihenfolge. Gerechnet mit 2.000 möglichen Zukünften und deutschen Steuern wie im echten Depot. Modellrechnung, keine Prognose und keine Anlage-, Steuer- oder Rechtsberatung.`;
   }
   // Markt umschalten, ohne eigene Renditen zu verlieren
   const OWNK = ["re", "rb", "rc", "rg", "ve", "vb", "vg"];
