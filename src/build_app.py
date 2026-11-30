@@ -46,12 +46,31 @@ let appT = 0; const appLater = () => { clearTimeout(appT); appT = setTimeout(app
 ["input", "change", "click"].forEach(t => document.addEventListener(t, appLater, true));
 window.addEventListener("pagehide", appSave);
 '''
-rep('setScen(SCEN0); syncAll(); run();', PERSIST + 'setScen(SCEN0); appRestore(); syncAll(); run();')
+UPDATE = r'''
+/* ---------- App: neue Version erkennen ---------- */
+// Beim Öffnen und jedes Mal, wenn die App wieder in den Vordergrund kommt: Gibt es eine neuere Version, Eingaben sichern und neu laden.
+// Pro Version höchstens einmal je Sitzung, damit eine noch nicht überall verteilte Version keine Schleife auslöst.
+const APPV = "@@APPV@@";
+async function appCheck() {
+  try {
+    const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return;
+    const j = await r.json(); if (!j || !j.v || j.v === APPV) return;
+    if (sessionStorage.getItem("aer-app-reload") === j.v) return; sessionStorage.setItem("aer-app-reload", j.v);
+    appSave(); location.reload();
+  } catch (e) {}
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { appCheck(); if (navigator.serviceWorker) navigator.serviceWorker.getRegistration().then(g => g && g.update()).catch(() => {}); } });
+setTimeout(appCheck, 2000);
+'''
+rep('setScen(SCEN0); syncAll(); run();', PERSIST + UPDATE + 'setScen(SCEN0); appRestore(); syncAll(); run();')
 # Service Worker anmelden
-rep('</body>', '<script>if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) navigator.serviceWorker.register("sw.js");</script>\n</body>')
+rep('</body>', '<script>if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" });</script>\n</body>')
 os.makedirs('app', exist_ok=True)
-open('app/index.html', 'w').write(h)
 ver = hashlib.sha256(h.encode()).hexdigest()[:10]
+assert h.count('@@APPV@@') == 1
+h = h.replace('@@APPV@@', ver)
+open('app/index.html', 'w').write(h)
+open('app/version.json', 'w').write('{"v": "%s"}\n' % ver)
 open('app/sw.js', 'w').write('''// Erst aus dem Netz (neueste Version), ohne Netz aus dem Speicher
 const V = "rechner-%s";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-maskable.png", "./apple-touch-icon.png"];
@@ -59,7 +78,8 @@ self.addEventListener("install", e => { e.waitUntil(caches.open(V).then(c => c.a
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET") return;
-  e.respondWith(fetch(e.request).then(r => { if (r && (r.ok || r.type === "opaque")) { const c = r.clone(); caches.open(V).then(x => x.put(e.request, c)); } return r; })
+  const fresh = e.request.mode === "navigate" || /index\\.html|version\\.json/.test(e.request.url);
+  e.respondWith((fresh ? fetch(e.request.url, { cache: "no-store", credentials: "same-origin" }) : fetch(e.request)).then(r => { if (r && (r.ok || r.type === "opaque")) { const c = r.clone(); caches.open(V).then(x => x.put(e.request, c)); } return r; })
     .catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || (e.request.mode === "navigate" ? caches.match("./index.html") : undefined))));
 });
 ''' % ver)

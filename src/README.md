@@ -16,7 +16,7 @@ Hier liegt der Quellcode. Die fertige App im Hauptordner (`index.html`, `sw.js`)
 cd src
 python3 build_app.py                                # App (ruft build_demo.py selbst auf)
 python3 build.py                                    # persönliche Version (braucht mine.json)
-cp app/index.html app/sw.js ..                      # App veröffentlichen (GitHub Pages)
+cp app/index.html app/sw.js app/version.json ..     # App veröffentlichen (GitHub Pages)
 ```
 
 ## Nicht im Repository (persönliche Werte)
@@ -25,6 +25,6 @@ cp app/index.html app/sw.js ..                      # App veröffentlichen (GitH
 
 ## Veröffentlichung
 - Persönliche Version: Claude-Artefakt `da26bc4f-a9c4-464f-ae19-012aa19ae368`. Ändern nur aus einem Chat, der von dieser Seite aus geöffnet ist; von dort lässt sich auch dieses Repository aktualisieren.
-- App: GitHub Pages aus diesem Repository (Hauptordner). Das ist die Version zum Weitergeben, mit Beispielwerten.
+- App: GitHub Pages aus diesem Repository (Hauptordner). Das ist die Version zum Weitergeben, mit Beispielwerten. Sie prüft beim Öffnen und beim Zurückholen in den Vordergrund `version.json` und lädt eine neuere Version selbst nach; die Eingaben bleiben dabei erhalten.
 - Die frühere Beispielversion als Claude-Artefakt (`8c10d984-12c0-4d66-ae17-bd0284476329`) wird nicht mehr gepflegt.
 - Bericht „Wie gerechnet wird“: Claude-Dokument und eine Kopie in Google Docs. Beide werden nur auf ausdrücklichen Wunsch aktualisiert.

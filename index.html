@@ -2902,6 +2902,21 @@ function appRestore() {
 let appT = 0; const appLater = () => { clearTimeout(appT); appT = setTimeout(appSave, 400); };
 ["input", "change", "click"].forEach(t => document.addEventListener(t, appLater, true));
 window.addEventListener("pagehide", appSave);
+
+/* ---------- App: neue Version erkennen ---------- */
+// Beim Öffnen und jedes Mal, wenn die App wieder in den Vordergrund kommt: Gibt es eine neuere Version, Eingaben sichern und neu laden.
+// Pro Version höchstens einmal je Sitzung, damit eine noch nicht überall verteilte Version keine Schleife auslöst.
+const APPV = "9019fe995d";
+async function appCheck() {
+  try {
+    const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return;
+    const j = await r.json(); if (!j || !j.v || j.v === APPV) return;
+    if (sessionStorage.getItem("aer-app-reload") === j.v) return; sessionStorage.setItem("aer-app-reload", j.v);
+    appSave(); location.reload();
+  } catch (e) {}
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { appCheck(); if (navigator.serviceWorker) navigator.serviceWorker.getRegistration().then(g => g && g.update()).catch(() => {}); } });
+setTimeout(appCheck, 2000);
 setScen(SCEN0); appRestore(); syncAll(); run();
 
 /* ---------- Geführte Ansicht „Schnell“ ---------- */
@@ -3039,6 +3054,6 @@ if ($("qk")) {
 }
 }
 </script>
-<script>if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) navigator.serviceWorker.register("sw.js");</script>
+<script>if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" });</script>
 </body>
 </html>

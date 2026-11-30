@@ -13,4 +13,4 @@ Modellrechnung, keine Prognose und keine Anlage-, Steuer- oder Rechtsberatung.
 
 © 2026 Christopher Tremmel
 
-Neue Versionen werden über GitHub Pages automatisch veröffentlicht; die App lädt sie beim nächsten Start.
+Neue Versionen werden über GitHub Pages automatisch veröffentlicht. Die App holt sie sich selbst, sobald sie geöffnet oder wieder in den Vordergrund geholt wird; die Eingaben bleiben dabei erhalten.
