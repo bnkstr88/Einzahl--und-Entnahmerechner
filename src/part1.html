@@ -272,6 +272,7 @@ details.qk-more > .wz-body, details.qk-more > div { margin-top: 14px; }
 .lev { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; transition: opacity .2s; }
 .lev.busy { opacity: .45; }
 .lev li { display: block; }
+.lev li.levwait { padding: 10px 12px; min-height: 44px; border-radius: 9px; border: 1.5px dashed var(--line); color: var(--muted); font-size: 0.9rem; }
 .levbtn { width: 100%; font: inherit; color: inherit; text-align: left; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: baseline; padding: 10px 12px; min-height: 44px; background: var(--surface-2); border: 1.5px solid transparent; border-radius: 9px; cursor: pointer; transition: border-color .15s, background .15s; }
 .levbtn:hover { border-color: var(--accent); }
 .levbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -462,8 +463,8 @@ p, .hint, li, .fact .s { text-wrap: pretty; }
       <details class="grp" id="sec-aufteilung" open>
         <summary><span class="t">Aufteilung</span><span class="sum" id="sum-aufteilung"></span></summary>
         <div class="gin">
-        <div class="ctl"><div class="ctl-head"><label for="wE">Aktien</label><output id="wE-o" for="wE"></output></div><input type="range" id="wE" min="0" max="100" step="5" value="60"></div>
-        <div class="ctl"><div class="ctl-head"><label for="wC">Geldmarkt</label><output id="wC-o" for="wC"></output></div><input type="range" id="wC" min="0" max="100" step="5" value="5"></div>
+        <div class="ctl"><div class="ctl-head"><label for="wE">Aktien</label><output id="wE-o" for="wE"></output></div><input type="range" id="wE" min="0" max="100" step="5" value="100"></div>
+        <div class="ctl"><div class="ctl-head"><label for="wC">Geldmarkt</label><output id="wC-o" for="wC"></output></div><input type="range" id="wC" min="0" max="100" step="5" value="0"></div>
         <div class="mix" aria-hidden="true"><i id="mx-c" style="background:var(--mm)"></i><i id="mx-b" style="background:var(--bd)"></i><i id="mx-g" style="background:var(--gd)"></i><i id="mx-e" style="background:var(--eq)"></i></div>
         <div class="mixl" id="mixl"></div>
       </div>

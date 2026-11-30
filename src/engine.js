@@ -454,58 +454,71 @@ function simulate(p, lite) {
 }
 
 function simulateN(p, lite, n) { const o = N; N = Math.max(100, Math.min(NMAX, n || NMAX)); try { const r = simulate(p, lite); r.N = N; return r; } finally { N = o; } }
-// Stellschrauben: grob mit 500 Zukünften suchen, Treffer mit allen 2.000 bestätigen (und falls nötig nachschärfen)
-function leverData(p, when) {
+// Stellschrauben: grob mit 500 Zukünften suchen, Treffer mit allen 2.000 bestätigen (und falls nötig nachschärfen).
+// Jede Stellschraube ist eine eigene Aufgabe (leverItem), damit die Oberfläche sie parallel rechnen und einzeln anzeigen kann.
+const GREEN = 0.8, COARSE = 500;
+function leverMode(base) { return base >= GREEN ? (base >= 0.995 ? "roomy" : "green") : "below"; }
+function leverPlan(p, base) {
+  const m = leverMode(base);
+  if (m === "roomy") return ["net", p.retAge - 2 > p.age0 && "earlier", "contribMinus"].filter(Boolean);
+  if (m === "green") return ["contrib", p.wmode === "fix" && "dyn", p.retAge + 2 < p.age1 && "later", "net"].filter(Boolean);
+  return [p.wmode === "fix" && "dyn", p.retAge > p.age0 && "contrib", Math.min(10, p.age1 - p.retAge - 2) >= 1 && "later", "net"].filter(Boolean);
+}
+// Raster-Suche mit linearer Interpolation statt Halbieren: ok gibt an, welcher Rand das Ziel erreicht ("hi" oder "lo")
+function gridSearch(f, lo, flo, hi, fhi, step, ok) {
+  let last = "", same = 0;
+  while (hi - lo > step + 1e-9) {
+    let m = same >= 2 || !(Math.abs(fhi - flo) > 1e-9) ? (lo + hi) / 2 : lo + (GREEN - flo) * (hi - lo) / (fhi - flo);
+    m = Math.round(m / step) * step; if (m <= lo) m = lo + step; if (m >= hi) m = hi - step;
+    const fm = f(m), good = fm >= GREEN, side = good === (ok === "hi") ? "hi" : "lo";
+    if (side === "hi") { hi = m; fhi = fm; } else { lo = m; flo = fm; }
+    same = side === last ? same + 1 : 0; last = side;
+  }
+  return ok === "hi" ? hi : lo;
+}
+function leverItem(p, when, base, key) {
   const offOf = o => o.retAge != null ? { off: when === "start" ? 0 : when === "pre5" ? Math.max(0, o.retAge - 5 - p.age0) : Math.max(0, o.retAge - p.age0) } : {};
   // Mit „Rentenlücke schließen“ folgt das Ziel im Alter der Änderung (mehr Sparen heißt weniger Konsum, später heißt anderes Jahr)
   const gl = p.gapLink, tOf = o => gl ? Math.max(100, Math.round(gapBase(Object.assign({}, p, o)).base * gl.pct / 100 / 50) * 50) : null;
   const withT = o => gl && ("contrib" in o || "retAge" in o) ? Object.assign({}, o, { net: tOf(o) }) : o;
   const sim = (o, n) => { const q = withT(o); return simulateN(Object.assign({}, p, q, offOf(q)), true, n).success; };
-  const GREEN = 0.8, COARSE = 500, base = sim({}, NMAX), items = [];
-  if (base >= GREEN) {
-    const roomy = base >= 0.995, T = [];
-    if (roomy) {
-      const nn = Math.round(p.net * 1.1 / 50) * 50; T.push(["net", nn, { net: nn }]);
-      if (p.retAge - 2 > p.age0) T.push(["earlier", 2, { retAge: p.retAge - 2 }]);
-      const cm = Math.min(100, p.contrib);
-      T.push(["contribMinus", cm, { contrib: p.contrib - cm }]);
-    } else {
-      T.push(["contrib", 100, { contrib: p.contrib + 100 }]);
-      if (p.wmode === "fix") T.push(["dyn", 0, { wmode: "dyn" }]);
-      if (p.retAge + 2 < p.age1) T.push(["later", 2, { retAge: p.retAge + 2, pAge: Math.max(p.pAge, p.retAge + 2) }]);
-      const nn = Math.round(p.net * 0.9 / 50) * 50; T.push(["net", nn, { net: nn }]);
-    }
-    T.forEach(([k, v, o]) => items.push({ k, v, s: sim(o, NMAX), ok: true, t: withT(o).net }));
-    return { mode: roomy ? "roomy" : "green", base, items };
+  const mode = leverMode(base);
+  if (mode !== "below") {
+    const nnUp = Math.round(p.net * 1.1 / 50) * 50, nnDn = Math.round(p.net * 0.9 / 50) * 50, cm = Math.min(100, p.contrib);
+    const T = { net: mode === "roomy" ? [nnUp, { net: nnUp }] : [nnDn, { net: nnDn }], earlier: [2, { retAge: p.retAge - 2 }], contribMinus: [cm, { contrib: p.contrib - cm }],
+      contrib: [100, { contrib: p.contrib + 100 }], dyn: [0, { wmode: "dyn" }], later: [2, { retAge: p.retAge + 2, pAge: Math.max(p.pAge, p.retAge + 2) }] }[key];
+    return { k: key, v: T[0], s: sim(T[1], NMAX), ok: true, t: withT(T[1]).net };
   }
-  if (p.wmode === "fix") { const s = sim({ wmode: "dyn" }, NMAX); items.push({ k: "dyn", v: 0, s, ok: s >= GREEN }); }
-  if (p.retAge > p.age0) {
-    // Mit „Rentenlücke schließen“ sinkt das Ziel, wenn mehr gespart wird (weniger Konsum heute)
+  if (key === "dyn") { const s = sim({ wmode: "dyn" }, NMAX); return { k: "dyn", v: 0, s, ok: s >= GREEN }; }
+  if (key === "contrib") {
     const at = (a, n) => sim({ contrib: p.contrib + a }, n);
-    let lo = 0, hi = 0, ls = base;
-    for (let a = 100; a <= 6400; a *= 2) { const s = at(a, COARSE); if (s >= GREEN) { hi = a; break; } lo = a; ls = s; }
-    if (hi) {
-      while (hi - lo > 25) { const m = Math.round((lo + hi) / 50) * 25; if (m <= lo || m >= hi) break; if (at(m, COARSE) >= GREEN) hi = m; else lo = m; }
-      let s = at(hi, NMAX), k = 0; while (s < GREEN && k++ < 6) { hi += 25; s = at(hi, NMAX); }
-      items.push({ k: "contrib", v: hi, s, ok: s >= GREEN, t: tOf({ contrib: p.contrib + hi }) });
-    } else items.push({ k: "contrib", v: 6400, s: at(6400, NMAX), ok: false, t: tOf({ contrib: p.contrib + 6400 }) });
+    let lo = 0, flo = base, hi = 0, fhi = 0;
+    for (let a = 100; a <= 6400; a *= 2) { const s = at(a, COARSE); if (s >= GREEN) { hi = a; fhi = s; break; } lo = a; flo = s; }
+    if (!hi) return { k: "contrib", v: 6400, s: at(6400, NMAX), ok: false, t: tOf({ contrib: p.contrib + 6400 }) };
+    hi = gridSearch(a => at(a, COARSE), lo, flo, hi, fhi, 25, "hi");
+    let s = at(hi, NMAX), k = 0; while (s < GREEN && k++ < 6) { hi += 25; s = at(hi, NMAX); }
+    return { k: "contrib", v: hi, s, ok: s >= GREEN, t: tOf({ contrib: p.contrib + hi }) };
   }
-  const maxY = Math.min(10, p.age1 - p.retAge - 2);
-  if (maxY >= 1) {
-    const at = (n, c) => sim({ retAge: p.retAge + n, pAge: Math.max(p.pAge, p.retAge + n) }, c);
-    if (at(maxY, COARSE) >= GREEN) {
-      let lo = 0, hi = maxY; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (at(m, COARSE) >= GREEN) hi = m; else lo = m; }
-      let s = at(hi, NMAX); while (s < GREEN && hi < maxY) { hi++; s = at(hi, NMAX); }
-      items.push({ k: "later", v: hi, s, ok: s >= GREEN });
-    } else items.push({ k: "later", v: maxY, s: at(maxY, NMAX), ok: false });
+  if (key === "later") {
+    const maxY = Math.min(10, p.age1 - p.retAge - 2), at = (n, c) => sim({ retAge: p.retAge + n, pAge: Math.max(p.pAge, p.retAge + n) }, c);
+    const fmax = at(maxY, COARSE);
+    if (fmax < GREEN) return { k: "later", v: maxY, s: at(maxY, NMAX), ok: false };
+    let hi = gridSearch(n => at(n, COARSE), 0, base, maxY, fmax, 1, "hi");
+    let s = at(hi, NMAX); while (s < GREEN && hi < maxY) { hi++; s = at(hi, NMAX); }
+    return { k: "later", v: hi, s, ok: s >= GREEN };
   }
-  {
-    const at = (v, c) => sim({ net: v }, c);
-    let lo = 0, hi = p.net;
-    while (hi - lo > 50) { const m = Math.round((lo + hi) / 100) * 50; if (m <= lo || m >= hi) break; if (at(m, COARSE) >= GREEN) lo = m; else hi = m; }
-    let s = lo > 0 ? at(lo, NMAX) : base, k = 0; while (lo > 0 && s < GREEN && k++ < 6) { lo = Math.max(0, lo - 50); s = lo > 0 ? at(lo, NMAX) : base; }
-    items.push({ k: "net", v: lo, s, ok: lo > 0 && s >= GREEN });
-  }
-  items.sort((a, b) => (b.ok - a.ok));
-  return { mode: "below", base, items };
+  // net: größte Entnahme, bei der es noch grün ist; Startpunkt 60 % der heutigen
+  const at = (v, c) => sim({ net: v }, c), step = 50;
+  let lo = Math.max(step, Math.round(p.net * 0.6 / step) * step), flo = at(lo, COARSE), hi = p.net, fhi = base;
+  while (flo < GREEN && lo > step) { hi = lo; fhi = flo; lo = Math.max(step, Math.round(lo * 0.6 / step) * step); flo = at(lo, COARSE); }
+  if (flo < GREEN) return { k: "net", v: 0, s: base, ok: false };
+  lo = gridSearch(v => at(v, COARSE), lo, flo, hi, fhi, step, "lo");
+  let s = at(lo, NMAX), k = 0; while (s < GREEN && k++ < 6 && lo > step) { lo -= step; s = at(lo, NMAX); }
+  return { k: "net", v: lo, s, ok: s >= GREEN };
+}
+function leverData(p, when, base) {
+  if (base == null) base = simulateN(p, true, NMAX).success;
+  const mode = leverMode(base), items = leverPlan(p, base).map(k => leverItem(p, when, base, k));
+  if (mode === "below") items.sort((a, b) => (b.ok - a.ok));
+  return { mode, base, items };
 }

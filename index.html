@@ -281,6 +281,7 @@ details.qk-more > .wz-body, details.qk-more > div { margin-top: 14px; }
 .lev { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; transition: opacity .2s; }
 .lev.busy { opacity: .45; }
 .lev li { display: block; }
+.lev li.levwait { padding: 10px 12px; min-height: 44px; border-radius: 9px; border: 1.5px dashed var(--line); color: var(--muted); font-size: 0.9rem; }
 .levbtn { width: 100%; font: inherit; color: inherit; text-align: left; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: baseline; padding: 10px 12px; min-height: 44px; background: var(--surface-2); border: 1.5px solid transparent; border-radius: 9px; cursor: pointer; transition: border-color .15s, background .15s; }
 .levbtn:hover { border-color: var(--accent); }
 .levbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -472,8 +473,8 @@ p, .hint, li, .fact .s { text-wrap: pretty; }
       <details class="grp" id="sec-aufteilung" open>
         <summary><span class="t">Aufteilung</span><span class="sum" id="sum-aufteilung"></span></summary>
         <div class="gin">
-        <div class="ctl"><div class="ctl-head"><label for="wE">Aktien</label><output id="wE-o" for="wE"></output></div><input type="range" id="wE" min="0" max="100" step="5" value="60"></div>
-        <div class="ctl"><div class="ctl-head"><label for="wC">Geldmarkt</label><output id="wC-o" for="wC"></output></div><input type="range" id="wC" min="0" max="100" step="5" value="5"></div>
+        <div class="ctl"><div class="ctl-head"><label for="wE">Aktien</label><output id="wE-o" for="wE"></output></div><input type="range" id="wE" min="0" max="100" step="5" value="100"></div>
+        <div class="ctl"><div class="ctl-head"><label for="wC">Geldmarkt</label><output id="wC-o" for="wC"></output></div><input type="range" id="wC" min="0" max="100" step="5" value="0"></div>
         <div class="mix" aria-hidden="true"><i id="mx-c" style="background:var(--mm)"></i><i id="mx-b" style="background:var(--bd)"></i><i id="mx-g" style="background:var(--gd)"></i><i id="mx-e" style="background:var(--eq)"></i></div>
         <div class="mixl" id="mixl"></div>
       </div>
@@ -1258,60 +1259,73 @@ function simulate(p, lite) {
 }
 
 function simulateN(p, lite, n) { const o = N; N = Math.max(100, Math.min(NMAX, n || NMAX)); try { const r = simulate(p, lite); r.N = N; return r; } finally { N = o; } }
-// Stellschrauben: grob mit 500 Zukünften suchen, Treffer mit allen 2.000 bestätigen (und falls nötig nachschärfen)
-function leverData(p, when) {
+// Stellschrauben: grob mit 500 Zukünften suchen, Treffer mit allen 2.000 bestätigen (und falls nötig nachschärfen).
+// Jede Stellschraube ist eine eigene Aufgabe (leverItem), damit die Oberfläche sie parallel rechnen und einzeln anzeigen kann.
+const GREEN = 0.8, COARSE = 500;
+function leverMode(base) { return base >= GREEN ? (base >= 0.995 ? "roomy" : "green") : "below"; }
+function leverPlan(p, base) {
+  const m = leverMode(base);
+  if (m === "roomy") return ["net", p.retAge - 2 > p.age0 && "earlier", "contribMinus"].filter(Boolean);
+  if (m === "green") return ["contrib", p.wmode === "fix" && "dyn", p.retAge + 2 < p.age1 && "later", "net"].filter(Boolean);
+  return [p.wmode === "fix" && "dyn", p.retAge > p.age0 && "contrib", Math.min(10, p.age1 - p.retAge - 2) >= 1 && "later", "net"].filter(Boolean);
+}
+// Raster-Suche mit linearer Interpolation statt Halbieren: ok gibt an, welcher Rand das Ziel erreicht ("hi" oder "lo")
+function gridSearch(f, lo, flo, hi, fhi, step, ok) {
+  let last = "", same = 0;
+  while (hi - lo > step + 1e-9) {
+    let m = same >= 2 || !(Math.abs(fhi - flo) > 1e-9) ? (lo + hi) / 2 : lo + (GREEN - flo) * (hi - lo) / (fhi - flo);
+    m = Math.round(m / step) * step; if (m <= lo) m = lo + step; if (m >= hi) m = hi - step;
+    const fm = f(m), good = fm >= GREEN, side = good === (ok === "hi") ? "hi" : "lo";
+    if (side === "hi") { hi = m; fhi = fm; } else { lo = m; flo = fm; }
+    same = side === last ? same + 1 : 0; last = side;
+  }
+  return ok === "hi" ? hi : lo;
+}
+function leverItem(p, when, base, key) {
   const offOf = o => o.retAge != null ? { off: when === "start" ? 0 : when === "pre5" ? Math.max(0, o.retAge - 5 - p.age0) : Math.max(0, o.retAge - p.age0) } : {};
   // Mit „Rentenlücke schließen“ folgt das Ziel im Alter der Änderung (mehr Sparen heißt weniger Konsum, später heißt anderes Jahr)
   const gl = p.gapLink, tOf = o => gl ? Math.max(100, Math.round(gapBase(Object.assign({}, p, o)).base * gl.pct / 100 / 50) * 50) : null;
   const withT = o => gl && ("contrib" in o || "retAge" in o) ? Object.assign({}, o, { net: tOf(o) }) : o;
   const sim = (o, n) => { const q = withT(o); return simulateN(Object.assign({}, p, q, offOf(q)), true, n).success; };
-  const GREEN = 0.8, COARSE = 500, base = sim({}, NMAX), items = [];
-  if (base >= GREEN) {
-    const roomy = base >= 0.995, T = [];
-    if (roomy) {
-      const nn = Math.round(p.net * 1.1 / 50) * 50; T.push(["net", nn, { net: nn }]);
-      if (p.retAge - 2 > p.age0) T.push(["earlier", 2, { retAge: p.retAge - 2 }]);
-      const cm = Math.min(100, p.contrib);
-      T.push(["contribMinus", cm, { contrib: p.contrib - cm }]);
-    } else {
-      T.push(["contrib", 100, { contrib: p.contrib + 100 }]);
-      if (p.wmode === "fix") T.push(["dyn", 0, { wmode: "dyn" }]);
-      if (p.retAge + 2 < p.age1) T.push(["later", 2, { retAge: p.retAge + 2, pAge: Math.max(p.pAge, p.retAge + 2) }]);
-      const nn = Math.round(p.net * 0.9 / 50) * 50; T.push(["net", nn, { net: nn }]);
-    }
-    T.forEach(([k, v, o]) => items.push({ k, v, s: sim(o, NMAX), ok: true, t: withT(o).net }));
-    return { mode: roomy ? "roomy" : "green", base, items };
+  const mode = leverMode(base);
+  if (mode !== "below") {
+    const nnUp = Math.round(p.net * 1.1 / 50) * 50, nnDn = Math.round(p.net * 0.9 / 50) * 50, cm = Math.min(100, p.contrib);
+    const T = { net: mode === "roomy" ? [nnUp, { net: nnUp }] : [nnDn, { net: nnDn }], earlier: [2, { retAge: p.retAge - 2 }], contribMinus: [cm, { contrib: p.contrib - cm }],
+      contrib: [100, { contrib: p.contrib + 100 }], dyn: [0, { wmode: "dyn" }], later: [2, { retAge: p.retAge + 2, pAge: Math.max(p.pAge, p.retAge + 2) }] }[key];
+    return { k: key, v: T[0], s: sim(T[1], NMAX), ok: true, t: withT(T[1]).net };
   }
-  if (p.wmode === "fix") { const s = sim({ wmode: "dyn" }, NMAX); items.push({ k: "dyn", v: 0, s, ok: s >= GREEN }); }
-  if (p.retAge > p.age0) {
-    // Mit „Rentenlücke schließen“ sinkt das Ziel, wenn mehr gespart wird (weniger Konsum heute)
+  if (key === "dyn") { const s = sim({ wmode: "dyn" }, NMAX); return { k: "dyn", v: 0, s, ok: s >= GREEN }; }
+  if (key === "contrib") {
     const at = (a, n) => sim({ contrib: p.contrib + a }, n);
-    let lo = 0, hi = 0, ls = base;
-    for (let a = 100; a <= 6400; a *= 2) { const s = at(a, COARSE); if (s >= GREEN) { hi = a; break; } lo = a; ls = s; }
-    if (hi) {
-      while (hi - lo > 25) { const m = Math.round((lo + hi) / 50) * 25; if (m <= lo || m >= hi) break; if (at(m, COARSE) >= GREEN) hi = m; else lo = m; }
-      let s = at(hi, NMAX), k = 0; while (s < GREEN && k++ < 6) { hi += 25; s = at(hi, NMAX); }
-      items.push({ k: "contrib", v: hi, s, ok: s >= GREEN, t: tOf({ contrib: p.contrib + hi }) });
-    } else items.push({ k: "contrib", v: 6400, s: at(6400, NMAX), ok: false, t: tOf({ contrib: p.contrib + 6400 }) });
+    let lo = 0, flo = base, hi = 0, fhi = 0;
+    for (let a = 100; a <= 6400; a *= 2) { const s = at(a, COARSE); if (s >= GREEN) { hi = a; fhi = s; break; } lo = a; flo = s; }
+    if (!hi) return { k: "contrib", v: 6400, s: at(6400, NMAX), ok: false, t: tOf({ contrib: p.contrib + 6400 }) };
+    hi = gridSearch(a => at(a, COARSE), lo, flo, hi, fhi, 25, "hi");
+    let s = at(hi, NMAX), k = 0; while (s < GREEN && k++ < 6) { hi += 25; s = at(hi, NMAX); }
+    return { k: "contrib", v: hi, s, ok: s >= GREEN, t: tOf({ contrib: p.contrib + hi }) };
   }
-  const maxY = Math.min(10, p.age1 - p.retAge - 2);
-  if (maxY >= 1) {
-    const at = (n, c) => sim({ retAge: p.retAge + n, pAge: Math.max(p.pAge, p.retAge + n) }, c);
-    if (at(maxY, COARSE) >= GREEN) {
-      let lo = 0, hi = maxY; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (at(m, COARSE) >= GREEN) hi = m; else lo = m; }
-      let s = at(hi, NMAX); while (s < GREEN && hi < maxY) { hi++; s = at(hi, NMAX); }
-      items.push({ k: "later", v: hi, s, ok: s >= GREEN });
-    } else items.push({ k: "later", v: maxY, s: at(maxY, NMAX), ok: false });
+  if (key === "later") {
+    const maxY = Math.min(10, p.age1 - p.retAge - 2), at = (n, c) => sim({ retAge: p.retAge + n, pAge: Math.max(p.pAge, p.retAge + n) }, c);
+    const fmax = at(maxY, COARSE);
+    if (fmax < GREEN) return { k: "later", v: maxY, s: at(maxY, NMAX), ok: false };
+    let hi = gridSearch(n => at(n, COARSE), 0, base, maxY, fmax, 1, "hi");
+    let s = at(hi, NMAX); while (s < GREEN && hi < maxY) { hi++; s = at(hi, NMAX); }
+    return { k: "later", v: hi, s, ok: s >= GREEN };
   }
-  {
-    const at = (v, c) => sim({ net: v }, c);
-    let lo = 0, hi = p.net;
-    while (hi - lo > 50) { const m = Math.round((lo + hi) / 100) * 50; if (m <= lo || m >= hi) break; if (at(m, COARSE) >= GREEN) lo = m; else hi = m; }
-    let s = lo > 0 ? at(lo, NMAX) : base, k = 0; while (lo > 0 && s < GREEN && k++ < 6) { lo = Math.max(0, lo - 50); s = lo > 0 ? at(lo, NMAX) : base; }
-    items.push({ k: "net", v: lo, s, ok: lo > 0 && s >= GREEN });
-  }
-  items.sort((a, b) => (b.ok - a.ok));
-  return { mode: "below", base, items };
+  // net: größte Entnahme, bei der es noch grün ist; Startpunkt 60 % der heutigen
+  const at = (v, c) => sim({ net: v }, c), step = 50;
+  let lo = Math.max(step, Math.round(p.net * 0.6 / step) * step), flo = at(lo, COARSE), hi = p.net, fhi = base;
+  while (flo < GREEN && lo > step) { hi = lo; fhi = flo; lo = Math.max(step, Math.round(lo * 0.6 / step) * step); flo = at(lo, COARSE); }
+  if (flo < GREEN) return { k: "net", v: 0, s: base, ok: false };
+  lo = gridSearch(v => at(v, COARSE), lo, flo, hi, fhi, step, "lo");
+  let s = at(lo, NMAX), k = 0; while (s < GREEN && k++ < 6 && lo > step) { lo -= step; s = at(lo, NMAX); }
+  return { k: "net", v: lo, s, ok: s >= GREEN };
+}
+function leverData(p, when, base) {
+  if (base == null) base = simulateN(p, true, NMAX).success;
+  const mode = leverMode(base), items = leverPlan(p, base).map(k => leverItem(p, when, base, k));
+  if (mode === "below") items.sort((a, b) => (b.ok - a.ok));
+  return { mode, base, items };
 }
 
 </script>
@@ -1773,60 +1787,73 @@ function simulate(p, lite) {
 }
 
 function simulateN(p, lite, n) { const o = N; N = Math.max(100, Math.min(NMAX, n || NMAX)); try { const r = simulate(p, lite); r.N = N; return r; } finally { N = o; } }
-// Stellschrauben: grob mit 500 Zukünften suchen, Treffer mit allen 2.000 bestätigen (und falls nötig nachschärfen)
-function leverData(p, when) {
+// Stellschrauben: grob mit 500 Zukünften suchen, Treffer mit allen 2.000 bestätigen (und falls nötig nachschärfen).
+// Jede Stellschraube ist eine eigene Aufgabe (leverItem), damit die Oberfläche sie parallel rechnen und einzeln anzeigen kann.
+const GREEN = 0.8, COARSE = 500;
+function leverMode(base) { return base >= GREEN ? (base >= 0.995 ? "roomy" : "green") : "below"; }
+function leverPlan(p, base) {
+  const m = leverMode(base);
+  if (m === "roomy") return ["net", p.retAge - 2 > p.age0 && "earlier", "contribMinus"].filter(Boolean);
+  if (m === "green") return ["contrib", p.wmode === "fix" && "dyn", p.retAge + 2 < p.age1 && "later", "net"].filter(Boolean);
+  return [p.wmode === "fix" && "dyn", p.retAge > p.age0 && "contrib", Math.min(10, p.age1 - p.retAge - 2) >= 1 && "later", "net"].filter(Boolean);
+}
+// Raster-Suche mit linearer Interpolation statt Halbieren: ok gibt an, welcher Rand das Ziel erreicht ("hi" oder "lo")
+function gridSearch(f, lo, flo, hi, fhi, step, ok) {
+  let last = "", same = 0;
+  while (hi - lo > step + 1e-9) {
+    let m = same >= 2 || !(Math.abs(fhi - flo) > 1e-9) ? (lo + hi) / 2 : lo + (GREEN - flo) * (hi - lo) / (fhi - flo);
+    m = Math.round(m / step) * step; if (m <= lo) m = lo + step; if (m >= hi) m = hi - step;
+    const fm = f(m), good = fm >= GREEN, side = good === (ok === "hi") ? "hi" : "lo";
+    if (side === "hi") { hi = m; fhi = fm; } else { lo = m; flo = fm; }
+    same = side === last ? same + 1 : 0; last = side;
+  }
+  return ok === "hi" ? hi : lo;
+}
+function leverItem(p, when, base, key) {
   const offOf = o => o.retAge != null ? { off: when === "start" ? 0 : when === "pre5" ? Math.max(0, o.retAge - 5 - p.age0) : Math.max(0, o.retAge - p.age0) } : {};
   // Mit „Rentenlücke schließen“ folgt das Ziel im Alter der Änderung (mehr Sparen heißt weniger Konsum, später heißt anderes Jahr)
   const gl = p.gapLink, tOf = o => gl ? Math.max(100, Math.round(gapBase(Object.assign({}, p, o)).base * gl.pct / 100 / 50) * 50) : null;
   const withT = o => gl && ("contrib" in o || "retAge" in o) ? Object.assign({}, o, { net: tOf(o) }) : o;
   const sim = (o, n) => { const q = withT(o); return simulateN(Object.assign({}, p, q, offOf(q)), true, n).success; };
-  const GREEN = 0.8, COARSE = 500, base = sim({}, NMAX), items = [];
-  if (base >= GREEN) {
-    const roomy = base >= 0.995, T = [];
-    if (roomy) {
-      const nn = Math.round(p.net * 1.1 / 50) * 50; T.push(["net", nn, { net: nn }]);
-      if (p.retAge - 2 > p.age0) T.push(["earlier", 2, { retAge: p.retAge - 2 }]);
-      const cm = Math.min(100, p.contrib);
-      T.push(["contribMinus", cm, { contrib: p.contrib - cm }]);
-    } else {
-      T.push(["contrib", 100, { contrib: p.contrib + 100 }]);
-      if (p.wmode === "fix") T.push(["dyn", 0, { wmode: "dyn" }]);
-      if (p.retAge + 2 < p.age1) T.push(["later", 2, { retAge: p.retAge + 2, pAge: Math.max(p.pAge, p.retAge + 2) }]);
-      const nn = Math.round(p.net * 0.9 / 50) * 50; T.push(["net", nn, { net: nn }]);
-    }
-    T.forEach(([k, v, o]) => items.push({ k, v, s: sim(o, NMAX), ok: true, t: withT(o).net }));
-    return { mode: roomy ? "roomy" : "green", base, items };
+  const mode = leverMode(base);
+  if (mode !== "below") {
+    const nnUp = Math.round(p.net * 1.1 / 50) * 50, nnDn = Math.round(p.net * 0.9 / 50) * 50, cm = Math.min(100, p.contrib);
+    const T = { net: mode === "roomy" ? [nnUp, { net: nnUp }] : [nnDn, { net: nnDn }], earlier: [2, { retAge: p.retAge - 2 }], contribMinus: [cm, { contrib: p.contrib - cm }],
+      contrib: [100, { contrib: p.contrib + 100 }], dyn: [0, { wmode: "dyn" }], later: [2, { retAge: p.retAge + 2, pAge: Math.max(p.pAge, p.retAge + 2) }] }[key];
+    return { k: key, v: T[0], s: sim(T[1], NMAX), ok: true, t: withT(T[1]).net };
   }
-  if (p.wmode === "fix") { const s = sim({ wmode: "dyn" }, NMAX); items.push({ k: "dyn", v: 0, s, ok: s >= GREEN }); }
-  if (p.retAge > p.age0) {
-    // Mit „Rentenlücke schließen“ sinkt das Ziel, wenn mehr gespart wird (weniger Konsum heute)
+  if (key === "dyn") { const s = sim({ wmode: "dyn" }, NMAX); return { k: "dyn", v: 0, s, ok: s >= GREEN }; }
+  if (key === "contrib") {
     const at = (a, n) => sim({ contrib: p.contrib + a }, n);
-    let lo = 0, hi = 0, ls = base;
-    for (let a = 100; a <= 6400; a *= 2) { const s = at(a, COARSE); if (s >= GREEN) { hi = a; break; } lo = a; ls = s; }
-    if (hi) {
-      while (hi - lo > 25) { const m = Math.round((lo + hi) / 50) * 25; if (m <= lo || m >= hi) break; if (at(m, COARSE) >= GREEN) hi = m; else lo = m; }
-      let s = at(hi, NMAX), k = 0; while (s < GREEN && k++ < 6) { hi += 25; s = at(hi, NMAX); }
-      items.push({ k: "contrib", v: hi, s, ok: s >= GREEN, t: tOf({ contrib: p.contrib + hi }) });
-    } else items.push({ k: "contrib", v: 6400, s: at(6400, NMAX), ok: false, t: tOf({ contrib: p.contrib + 6400 }) });
+    let lo = 0, flo = base, hi = 0, fhi = 0;
+    for (let a = 100; a <= 6400; a *= 2) { const s = at(a, COARSE); if (s >= GREEN) { hi = a; fhi = s; break; } lo = a; flo = s; }
+    if (!hi) return { k: "contrib", v: 6400, s: at(6400, NMAX), ok: false, t: tOf({ contrib: p.contrib + 6400 }) };
+    hi = gridSearch(a => at(a, COARSE), lo, flo, hi, fhi, 25, "hi");
+    let s = at(hi, NMAX), k = 0; while (s < GREEN && k++ < 6) { hi += 25; s = at(hi, NMAX); }
+    return { k: "contrib", v: hi, s, ok: s >= GREEN, t: tOf({ contrib: p.contrib + hi }) };
   }
-  const maxY = Math.min(10, p.age1 - p.retAge - 2);
-  if (maxY >= 1) {
-    const at = (n, c) => sim({ retAge: p.retAge + n, pAge: Math.max(p.pAge, p.retAge + n) }, c);
-    if (at(maxY, COARSE) >= GREEN) {
-      let lo = 0, hi = maxY; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (at(m, COARSE) >= GREEN) hi = m; else lo = m; }
-      let s = at(hi, NMAX); while (s < GREEN && hi < maxY) { hi++; s = at(hi, NMAX); }
-      items.push({ k: "later", v: hi, s, ok: s >= GREEN });
-    } else items.push({ k: "later", v: maxY, s: at(maxY, NMAX), ok: false });
+  if (key === "later") {
+    const maxY = Math.min(10, p.age1 - p.retAge - 2), at = (n, c) => sim({ retAge: p.retAge + n, pAge: Math.max(p.pAge, p.retAge + n) }, c);
+    const fmax = at(maxY, COARSE);
+    if (fmax < GREEN) return { k: "later", v: maxY, s: at(maxY, NMAX), ok: false };
+    let hi = gridSearch(n => at(n, COARSE), 0, base, maxY, fmax, 1, "hi");
+    let s = at(hi, NMAX); while (s < GREEN && hi < maxY) { hi++; s = at(hi, NMAX); }
+    return { k: "later", v: hi, s, ok: s >= GREEN };
   }
-  {
-    const at = (v, c) => sim({ net: v }, c);
-    let lo = 0, hi = p.net;
-    while (hi - lo > 50) { const m = Math.round((lo + hi) / 100) * 50; if (m <= lo || m >= hi) break; if (at(m, COARSE) >= GREEN) lo = m; else hi = m; }
-    let s = lo > 0 ? at(lo, NMAX) : base, k = 0; while (lo > 0 && s < GREEN && k++ < 6) { lo = Math.max(0, lo - 50); s = lo > 0 ? at(lo, NMAX) : base; }
-    items.push({ k: "net", v: lo, s, ok: lo > 0 && s >= GREEN });
-  }
-  items.sort((a, b) => (b.ok - a.ok));
-  return { mode: "below", base, items };
+  // net: größte Entnahme, bei der es noch grün ist; Startpunkt 60 % der heutigen
+  const at = (v, c) => sim({ net: v }, c), step = 50;
+  let lo = Math.max(step, Math.round(p.net * 0.6 / step) * step), flo = at(lo, COARSE), hi = p.net, fhi = base;
+  while (flo < GREEN && lo > step) { hi = lo; fhi = flo; lo = Math.max(step, Math.round(lo * 0.6 / step) * step); flo = at(lo, COARSE); }
+  if (flo < GREEN) return { k: "net", v: 0, s: base, ok: false };
+  lo = gridSearch(v => at(v, COARSE), lo, flo, hi, fhi, step, "lo");
+  let s = at(lo, NMAX), k = 0; while (s < GREEN && k++ < 6 && lo > step) { lo -= step; s = at(lo, NMAX); }
+  return { k: "net", v: lo, s, ok: s >= GREEN };
+}
+function leverData(p, when, base) {
+  if (base == null) base = simulateN(p, true, NMAX).success;
+  const mode = leverMode(base), items = leverPlan(p, base).map(k => leverItem(p, when, base, k));
+  if (mode === "below") items.sort((a, b) => (b.ok - a.ok));
+  return { mode, base, items };
 }
 
 /* ===================== OBERFLÄCHE ===================== */
@@ -1880,7 +1907,7 @@ function survive(L, a0, A, y0) { let s = 1; for (let x = a0; x < A; x++) s *= 1 
 const RVAC = 0.04, RSELL = 0.05;
 // Netto-Erlös, wenn die Wohnung heute verkauft wird (vor Steuer und Vorfälligkeitsentschädigung)
 const rentSellNet = p => (p.rv || 0) * (1 - RSELL) - (p.rdebt || 0);
-const DEFAULTS = { rOn: false, rv: 300000, rdebt: 200000, rlz: 3.5, rlzb: 10, rrate: 1000, rrent: 1100, rkost: 190, rafaE: 4200, rbuyY: 2020, rtax: 35, inc0: 2600, gapOn: true, gapPct: 100, xtra: 0, xAge: 75, pOn: true, pens: 1650, pAge: 67, pg: 2, pniv: 48, ppkv0: 700, ktg: 0, bel: 0, pkvg: 3.5, ptax: 20, tg: 2, pkv: 12.35, home: false, sc: 5, fp: 50, fpS: 100, flowsOn: false, debt: 285000, lshare: 50, lsshare: 50, hshare: 50, lz: 3.4, lrate: 1350, lsond: 2000, hv: 420000, hg: 0, age0: 41, cap: 65000, gain0: 25, contrib: 350, sg: 2, sx: 50, stepsOn: false, retAge: 67, age1: 95, net: 900, dfloor: 75, wE: 60, wC: 5, wG: 0, rg: 3.5, vg: 15, tent: false, tUp: 10, tPeak: 40, tDown: 10, tLate: 60, bz: 3.2, re: 7, rb: 3.75, rc: 2, ve: 16, vb: 4, inf: 2, idx: true, ter: 0.3, lzb: 10, lz2: 4.5 };
+const DEFAULTS = { rOn: false, rv: 300000, rdebt: 200000, rlz: 3.5, rlzb: 10, rrate: 1000, rrent: 1100, rkost: 190, rafaE: 4200, rbuyY: 2020, rtax: 35, inc0: 2600, gapOn: true, gapPct: 100, xtra: 0, xAge: 75, pOn: true, pens: 1650, pAge: 67, pg: 2, pniv: 48, ppkv0: 700, ktg: 0, bel: 0, pkvg: 3.5, ptax: 20, tg: 2, pkv: 12.35, home: false, sc: 5, fp: 50, fpS: 100, flowsOn: false, debt: 285000, lshare: 50, lsshare: 50, hshare: 50, lz: 3.4, lrate: 1350, lsond: 2000, hv: 420000, hg: 0, age0: 41, cap: 65000, gain0: 25, contrib: 350, sg: 2, sx: 50, stepsOn: false, retAge: 67, age1: 95, net: 900, dfloor: 75, wE: 100, wC: 0, wG: 0, rg: 3.5, vg: 15, tent: false, tUp: 10, tPeak: 40, tDown: 10, tLate: 60, bz: 3.2, re: 7, rb: 3.75, rc: 2, ve: 16, vb: 4, inf: 2, idx: true, ter: 0.3, lzb: 10, lz2: 4.5 };
 // ⓘ-Erklärungen: [id, Abschnitt, Feld, Was trägst du ein?, Was macht der Rechner damit?, Typisch]
 const INFO = [["age0", "Ansparen", "Dein Alter heute", "Dein Alter heute, in vollen Jahren.", "Ab hier rechnet der Rechner Jahr für Jahr bis zu dem Alter, bis zu dem das Geld reichen soll. Zusammen mit „Entnahme ab“ ergibt sich, wie viele Jahre du noch sparst.", ""], ["inc0", "Ansparen", "Dein Netto heute", "Dein Netto pro Monat, wie es heute auf dem Konto ankommt. Einnahmen aus einer vermieteten Immobilie nicht mitzählen, die rechnet der Rechner selbst.", "Davon geht dein Gehaltsverlauf aus: Es wächst um die Gehaltssteigerung, Gehaltsstufen ersetzen es ab dem gewählten Alter. Mit „Rentenlücke schließen“ ergibt sich daraus auch dein Ziel im Alter.", ""], ["cap", "Ansparen", "Schon angelegt", "Was heute schon im Depot liegt, zum aktuellen Kurswert.", "Wird zum Start nach deiner Aufteilung auf Aktien, Anleihen, Geldmarkt und Gold verteilt. Dafür fällt keine Steuer an.", ""], ["gain0", "Ansparen", "Davon bisheriger Gewinn", "Welcher Teil des heutigen Depotwerts Gewinn ist. Bei 180.000 € Wert und 126.000 € eingezahlt sind das 30 %.", "Bestimmt die Steuer, wenn diese alten Anteile später verkauft werden. Bei Aktien-ETFs sind 30 % des Gewinns steuerfrei (Teilfreistellung).", "Steht in der Depotübersicht als Gewinn oder Kursgewinn."], ["contrib", "Ansparen", "Sparrate pro Monat", "Was du heute jeden Monat ins Depot sparst, ohne Sondertilgung.", "Kommt jedes Jahr ins Depot, zuerst in die Anlageklassen unter ihrer Zielquote. Sie behält ihre Kaufkraft, steigt also mit der Inflation. Verdienst du später mehr, kommt der eingestellte Anteil vom Mehrverdienst dazu. Mit der Entnahme endet das Sparen.", "10 bis 20 % vom Netto."], ["sg", "Ansparen", "Gehalt steigt pro Jahr um", "Um wie viel dein Netto im Schnitt pro Jahr steigt, gerechnet bei 2 % Inflation.", "2 % heißt: Dein Netto behält seine Kaufkraft. Was darüber liegt, ist echter Mehrverdienst; davon fließt der eingestellte Anteil zusätzlich in die Sparrate. Ein höheres Netto hebt aber auch dein Ziel im Alter, wenn du die Rentenlücke schließen lässt.", "Löhne stiegen in Deutschland langfristig etwas stärker als die Preise. 2 % ist vorsichtig, 3 % rechnet mit etwas Karriere."], ["sx", "Ansparen", "Vom Mehrverdienst sparst du", "Welchen Teil von dem, was du später mehr verdienst als heute, du zusätzlich sparst.", "Mehrverdienst ist das Netto über deinem heutigen, in heutiger Kaufkraft, aus Gehaltssteigerung und Gehaltsstufen. Liegt das Netto darunter, etwa in Teilzeit, sinkt die Sparrate um denselben Anteil, aber nie unter 0. Was du nicht sparst, gibst du aus; das hebt dein Ziel im Alter.", "50 % ist eine gängige Faustregel: die Hälfte jeder Gehaltserhöhung sparen."], ["stepsOn", "Ansparen", "Gehaltsänderungen", "Wenn sich dein Gehalt ab einem bestimmten Alter deutlich ändert: wieder Vollzeit nach Teilzeit, Elternzeit, eine Beförderung. Trag das Netto ein, das du heute dafür bekämst.", "Ab dem gewählten Alter gilt das neue Netto bis zur nächsten Stufe, die Gehaltssteigerung kommt dazu. Die Sparrate folgt über den Anteil vom Mehrverdienst. Die gesetzliche Rente passt der Rechner nicht an.", "Von 60 auf 100 % Arbeitszeit steigt das Brutto um zwei Drittel, das Netto wegen der Steuerprogression weniger."], ["retAge", "Entnehmen", "Entnahme ab", "Ab welchem Alter du Geld aus dem Depot entnimmst, meist mit dem Ende des Berufslebens.", "Bis dahin wird gespart, ab dann entnommen. Liegt der Beginn vor der gesetzlichen Rente, zahlt das Depot die Jahre dazwischen allein.", "Regelaltersgrenze ab Jahrgang 1964: 67."], ["age1", "Entnehmen", "Das Geld soll reichen bis", "Bis zu welchem Alter das Geld reichen soll.", "Die Erfolgsquote zählt, in wie vielen Zukünften das Depot bis zu diesem Alter nicht leer wird. Danach rechnet der Rechner nicht weiter.", "95 ist vorsichtig. Wie wahrscheinlich du so alt wirst, steht unter „Wie wird gerechnet?“."], ["net", "Entnehmen", "Entnahme pro Monat / Gewünschtes Netto-Einkommen im Alter", "Was du im Alter pro Monat zum Leben haben willst, nach Steuern, in heutiger Kaufkraft. Mit eingerechneter Rente ist das Rente und Depot zusammen.", "Das Depot zahlt, was die Rente nicht deckt, und dazu die Steuer auf seine Verkäufe. Mit „Rentenlücke schließen“ ergibt sich der Betrag aus dem, was du vor der Rente zum Leben hast.", "Wer seinen Lebensstandard halten will, braucht etwa so viel, wie er vor der Rente ausgibt."], ["xtra", "Entnehmen", "Zusätzlich in den aktiven Jahren", "Was du in den ersten Rentenjahren zusätzlich ausgeben willst, etwa für Reisen und Hobbys, pro Monat in heutiger Kaufkraft.", "Kommt bis zum gewählten Alter zum Wunscheinkommen dazu. Das Depot zahlt es, soweit die Rente es nicht deckt.", "Viele geben in den ersten Rentenjahren am meisten aus."], ["xAge", "Entnehmen", "Zusätzlich bis", "Bis zu welchem Alter das Extra läuft.", "Danach gilt nur noch das normale Wunscheinkommen.", ""], ["wm-l", "Entnehmen", "Soll sich die Rate anpassen dürfen?", "Ob die Entnahme fest bleibt oder sich nach der Börse richten darf.", "Fest: Die Rate steigt jedes Jahr mit der Inflation, egal wie die Börse läuft. Flexibel: Nach schlechten Jahren sinkt sie, nach guten steigt sie, innerhalb der Grenzen darunter. Beginnt die Entnahme vor der gesetzlichen Rente, bleibt sie bis dahin fest.", "Flexibel macht den Plan deutlich sicherer, dafür schwankt dein Einkommen."], ["sw-l", "Entnehmen", "Wie stark darf sie sich pro Jahr ändern?", "Um wie viel die flexible Rate von einem Jahr aufs nächste höchstens sinken oder steigen darf.", "Der Rechner versucht, den Anteil des Depots, den du im ersten Jahr entnimmst, gleich zu halten. Würde sich die Rate dadurch stärker ändern, wird die Änderung auf diesen Wert begrenzt.", "±10 % ist ein guter Mittelweg."], ["dfloor", "Entnehmen", "Aber nie weniger als", "Unter welchen Anteil vom Wunscheinkommen die flexible Rate nie fällt.", "Auch nach mehreren schlechten Jahren bekommst du mindestens so viel; das Depot wird dann stärker beansprucht.", "75 % heißt: Ein Viertel weniger musst du notfalls verkraften können."], ["idx", "Entnehmen", "Rate jedes Jahr um die Inflation erhöhen", "Ob deine Rate jedes Jahr um die Inflation steigt.", "Mit Haken behält sie ihre Kaufkraft. Ohne Haken bleibt sie in Euro gleich und ist jedes Jahr etwas weniger wert.", "Mit Haken ist realistisch, ohne Haken geschönt."], ["pens", "Gesetzliche Rente", "Rente laut Renteninformation", "Die Regelaltersrente aus deiner Renteninformation, brutto pro Monat. Nimm den Betrag ohne Rentenanpassungen.", "Sie steigt um die Rentensteigerung und wird mit dem Rentenniveau umgerechnet. Davon gehen Kranken- und Pflegeversicherung und Steuer ab; was netto bleibt, senkt die Entnahme aus dem Depot.", "Die Renteninformation geht davon aus, dass du so weiter einzahlst wie im Schnitt der letzten fünf Jahre. In Teilzeit oder nach einer Pause liegt sie deshalb oft zu niedrig oder zu hoch."], ["pAge", "Gesetzliche Rente", "Rente ab", "Ab welchem Alter die gesetzliche Rente beginnt.", "Beginnt die Entnahme früher, zahlt das Depot die Jahre bis dahin allein. Abschläge für einen früheren Rentenbeginn rechnet der Rechner nicht; die stehen in der Renteninformation.", "Ab Jahrgang 1964: 67."], ["pg", "Gesetzliche Rente", "Rentensteigerung pro Jahr", "Um wie viel die Rente im Schnitt pro Jahr steigt, gerechnet bei 2 % Inflation.", "Gilt von heute bis zum Rentenbeginn und danach. Bei höherer Inflation steigt sie mit einem Jahr Verzögerung entsprechend mehr. 2 % heißt: Sie behält ihre Kaufkraft.", "Die Rente folgt den Löhnen. Vorsichtig ist etwas unter der Inflation, weil Reformen die Erhöhungen bremsen könnten."], ["pniv", "Gesetzliche Rente", "Rentenniveau bei Rentenbeginn", "Wie hoch das Rentenniveau sein wird, wenn deine Rente beginnt.", "Die Renteninformation rechnet mit heute 48 %. Ein niedrigeres Niveau kürzt deine Rente im gleichen Verhältnis: 44 % ergeben 44/48 der angezeigten Rente.", "Bis 2031 sind 48 % festgeschrieben, die Rentenversicherung erwartet für 2040 etwa 46,4 %. 44 % ist eine vorsichtige Annahme."], ["ptm-l", "Gesetzliche Rente", "Steuer auf die Rente", "Ob der Rechner die Steuer auf die Rente nach dem Tarif ausrechnet oder einen festen Satz nimmt.", "Nach Tarif: Einkommensteuer im jeweiligen Rentenjahr, allein veranlagt, ohne weitere Einkünfte. Eigener Satz: ein fester Durchschnittssatz auf den steuerpflichtigen Teil, sinnvoll bei weiteren Einkünften oder Splitting.", "Wie viel der Rente steuerpflichtig ist, hängt vom Jahr des Rentenbeginns ab; ab 2058 sind es 100 %."], ["tg", "Gesetzliche Rente", "Steuertarif steigt pro Jahr um", "Um wie viel Grundfreibetrag und Tarifgrenzen pro Jahr wachsen, gerechnet bei 2 % Inflation.", "Steigt die Rente schneller als der Tarif, wird ein größerer Teil besteuert.", "2 %: Der Tarif wächst mit der Inflation."], ["ptax", "Gesetzliche Rente", "Steuersatz im Alter", "Dein durchschnittlicher Steuersatz auf den steuerpflichtigen Teil der Rente.", "Voreingestellt ist der Wert nach Tarif für das erste Rentenjahr. Wie viel steuerpflichtig ist, rechnet der Rechner nach dem Jahr des Rentenbeginns aus.", "Mit weiteren Einkünften, etwa einer Betriebsrente, liegt er höher."], ["kvm-l", "Gesetzliche Rente", "Krankenversicherung im Alter", "Ob du im Alter gesetzlich oder privat versichert bist.", "Gesetzlich: Ein Prozentsatz der Rente geht ab. Privat: Dein Beitrag wächst unabhängig von der Rente, die Rentenversicherung zahlt einen Zuschuss.", ""], ["pkv", "Gesetzliche Rente", "Kranken- und Pflegeversicherung", "Welcher Anteil der Rente an Kranken- und Pflegeversicherung geht, wenn du gesetzlich versichert bist.", "Wird jedes Jahr von der Bruttorente abgezogen. Darunter steht der Betrag in Euro; trägst du dort einen eigenen Betrag ein, etwa bei freiwilliger Versicherung, rechnet der Rechner den Satz daraus.", "2026 pflichtversichert: 7,3 % plus halber Zusatzbeitrag (im Schnitt 1,45 %) plus Pflege 3,6 %, kinderlos 4,2 %."], ["ppkv0", "Gesetzliche Rente", "PKV-Beitrag heute", "Dein heutiger PKV-Beitrag pro Monat, gesamt mit Pflege und mit dem Anteil deines Arbeitgebers.", "Davon zieht der Rechner ab, was mit der Rente wegfällt, und den gesetzlichen 10-%-Zuschlag, der ab 60 entfällt. Der Rest wächst um die eingestellte Steigerung bis ins Alter. Die Rentenversicherung zahlt 8,75 % der Bruttorente dazu, höchstens die Hälfte des Beitrags.", "Steht auf deiner Beitragsrechnung."], ["ktg", "Gesetzliche Rente", "davon fällt mit der Rente weg", "Teile des Beitrags, die mit der Rente wegfallen: Krankentagegeld, Beiträge für Kinder, der Beitrag für einen Beitragsentlastungstarif.", "Wird vom heutigen Beitrag abgezogen, bevor er fürs Alter hochgerechnet wird.", "Steht in deiner Beitragsübersicht."], ["bel", "Gesetzliche Rente", "Beitragsentlastung ab Rente", "Um wie viel ein Beitragsentlastungstarif deinen Beitrag im Alter senkt, pro Monat.", "Wird als fester Euro-Betrag vom hochgerechneten Beitrag abgezogen.", "0 €, wenn du keinen hast."], ["pkvg", "Gesetzliche Rente", "PKV-Beitrag steigt pro Jahr", "Um wie viel dein PKV-Beitrag im Schnitt pro Jahr steigt, gerechnet bei 2 % Inflation.", "Gilt bis zum Rentenbeginn und danach. Bei höherer Inflation steigt er entsprechend mehr.", "Laut PKV-Verband stiegen die Beiträge je Versicherten von 2006 bis 2026 im Schnitt um 3,4 % pro Jahr."], ["gapOn", "Gesetzliche Rente", "Rentenlücke schließen", "Ob dein Wunscheinkommen im Alter aus deinem Netto berechnet werden soll.", "Das Ziel ist, was im letzten Jahr vor der Entnahme zum Leben bleibt: Netto minus Sparrate, minus was dann noch an den Kredit geht, minus was du von der frei gewordenen Rate und Sondertilgung sparst. Das mal dem Anteil darunter, in heutiger Kaufkraft. Das Depot füllt die Lücke zur Rente.", "Ohne Haken trägst du das Wunscheinkommen unter „Entnehmen“ selbst ein."], ["gapPct", "Gesetzliche Rente", "Anteil, den du im Alter brauchst", "Wie viel du im Alter im Verhältnis zu dem brauchst, was du vor der Rente zum Leben hast.", "100 % hält den Lebensstandard. Mehr, wenn du im Alter mehr ausgeben willst oder mit Pflegekosten rechnest, weniger, wenn Ausgaben wegfallen.", "Sparrate und Kredit sind schon abgezogen; 100 bis 120 % sind deshalb realistisch."], ["pOn", "Gesetzliche Rente", "Mit einbeziehen", "Ob die gesetzliche Rente in die Rechnung eingeht.", "Mit Haken ist „Entnahme pro Monat“ dein gewünschtes Netto aus Rente und Depot zusammen, das Depot deckt nur die Lücke. Ohne Haken ist es das, was das Depot zusätzlich liefern muss.", ""], ["wE", "Aufteilung", "Aktien", "Welcher Anteil deines Depots in Aktien-ETFs liegt.", "Bei jeder Sparrate und Entnahme wird auf diese Quote hingearbeitet. Was nicht in Aktien, Geldmarkt oder Gold liegt, sind Anleihen.", "Wer noch lange spart und eine solide Rente hat, kann viel Aktien halten; 60 bis 90 % sind üblich."], ["wC", "Aufteilung", "Geldmarkt", "Welcher Anteil im Geldmarkt liegt, etwa in einem Geldmarkt-ETF.", "Schwankt kaum und folgt dem Zins. Bringt langfristig wenig, puffert aber Entnahmen in schlechten Jahren, weil zuerst aus den übergewichteten Anlagen verkauft wird.", "5 % sind ein kleiner Puffer."], ["wG", "Feinschrauben", "Gold", "Welcher Anteil in Gold liegt, gerechnet wie Xetra-Gold.", "Nach einem Jahr steuerfrei, keine Vorabpauschale. Gerechnet unabhängig von Aktien; das lässt Gold eher zu gut aussehen.", "Wenn überhaupt, als kleine Beimischung."], ["band-l", "Feinschrauben", "Wann umschichten?", "Ab welcher Abweichung von der Zielquote verkauft und umgeschichtet wird.", "Sparraten und Entnahmen gleichen zuerst aus. Erst wenn eine Anlage danach noch stärker abweicht, wird verkauft; das kostet Steuer.", "±5 Punkte ist ein guter Mittelweg."], ["tent", "Feinschrauben", "Anleihezelt", "Ob du um den Rentenbeginn vorübergehend mehr Anleihen hältst.", "Der Aktienanteil sinkt bis zum Rentenbeginn und steigt danach wieder. Das schützt, wenn die Börse genau dann einbricht, kostet sonst aber Rendite und Steuer beim Umbau.", "In der Forschung umstritten. Was es bei dir bringt, steht oben unter „Was bringen deine Schalter?“."], ["tUp", "Feinschrauben", "Aufbau beginnt", "Wie viele Jahre vor der Entnahme der Aktienanteil zu sinken beginnt.", "Er sinkt gleichmäßig von deiner Aktienquote auf den Wert zum Rentenbeginn.", "5 bis 10 Jahre."], ["tPeak", "Feinschrauben", "Aktien zum Rentenbeginn", "Wie viel Aktien du zum Start der Entnahme hältst.", "Der Tiefpunkt des Zelts; der Rest kommt in Anleihen.", "30 bis 50 %."], ["tDown", "Feinschrauben", "Abbau über", "Über wie viele Jahre der Aktienanteil nach dem Start der Entnahme wieder steigt.", "Er steigt gleichmäßig bis zum Wert „Aktien danach“.", "Etwa 10 Jahre."], ["tLate", "Feinschrauben", "Aktien danach", "Wie viel Aktien du hältst, wenn das Zelt abgebaut ist.", "Gilt bis zum Ende. Verschoben wird nur zwischen Aktien und Anleihen; Geldmarkt und Gold bleiben gleich.", ""], ["sell-l", "Feinschrauben", "Welche Anteile werden verkauft?", "Welche Anteile bei einem Verkauf zuerst gehen.", "Gesetzlich gehen im selben Depot die ältesten zuerst, mit dem meisten Gewinn. Beim Zweitdepot-Trick überträgst du vorher die älteren in ein zweites Depot und verkaufst die jüngsten mit wenig Gewinn.", "Senkt die Steuer in den ersten Rentenjahren, macht den Plan aber kaum sicherer."], ["debt", "Eigenes Haus", "Restschuld heute", "Was ihr heute noch für das Haus schuldet, gesamt.", "Der Rechner tilgt sie Monat für Monat mit der Rate, Sondertilgungen am Jahresende. Daraus ergibt sich, wann der Kredit abbezahlt ist.", "Bei mehreren Darlehen alle zusammen, Zins und Zinsbindung dann ungefähr gemittelt."], ["lz", "Eigenes Haus", "Sollzins", "Der Sollzins deines Kredits laut Vertrag.", "Gilt bis zum Ende der Zinsbindung.", ""], ["lzb", "Eigenes Haus", "Zinsbindung noch", "Wie viele Jahre der Zins noch festgeschrieben ist.", "Danach gilt der Zins darunter, im realistischen Modell alle 10 Jahre neu nach dem Zinsniveau der jeweiligen Zukunft.", ""], ["lz2", "Eigenes Haus", "Zins danach", "Welchen Zins du nach der Zinsbindung erwartest, im Schnitt bei 2 % Inflation.", "Die Rate bleibt gleich, solange sie für Zins und 1 % Tilgung reicht. Sonst steigt sie, und dein Anteil an der Differenz geht bis zur Rente von der Sparrate ab.", "Vorsichtig etwas über dem heutigen Zins für lange Zinsbindungen."], ["lrate", "Eigenes Haus", "Rate pro Monat", "Die monatliche Rate laut Kreditvertrag, gesamt.", "Bleibt in Euro gleich und wird dadurch mit der Inflation leichter. Läuft der Kredit noch in der Entnahme, zahlt das Depot deinen Anteil.", ""], ["lshare", "Eigenes Haus", "Dein Anteil an der Rate", "Welchen Teil der Rate du trägst, wenn ihr zu zweit zahlt.", "Nur dein Anteil zählt: für dein Budget, für das frei werdende Geld nach dem Kreditende und für die Rate, die das Depot im Alter mitträgt. Wem wie viel vom Haus gehört, stellst du beim Hauswert ein.", "100 %, wenn du allein zahlst."], ["lsond", "Eigenes Haus", "Sondertilgung pro Jahr, gesamt", "Wie viel ihr pro Jahr zusätzlich tilgt, gesamt.", "Wird am Jahresende abgezogen und verkürzt die Laufzeit. Sondertilgungen enden mit dem Start der Entnahme; das Depot tilgt nicht zusätzlich.", "Viele Verträge erlauben 5 % der Darlehenssumme pro Jahr ohne Kosten."], ["lsshare", "Eigenes Haus", "Davon zahlst du", "Welchen Teil der Sondertilgung du selbst zahlst.", "Unabhängig von deinem Anteil an der Rate. Zählt für dein Budget und dafür, was nach dem Kreditende frei wird.", "100 %, wenn du die Sondertilgung allein zahlst."], ["fp", "Eigenes Haus", "Frei werdende Rate: davon ins Depot", "Welchen Teil deiner frei werdenden Rate du nach dem Kreditende sparst.", "Ab dem Kreditende fließt dieser Teil zusätzlich ins Depot, bis die Entnahme beginnt. Den Rest gibst du aus. Dadurch brauchst du auch im Alter mehr: Mit „Rentenlücke schließen“ steigt dein Ziel um den ausgegebenen Teil.", "50 % ist vorsichtig, weil Ausgaben gern mitwachsen."], ["fpS", "Eigenes Haus", "Frei werdende Sondertilgung: davon ins Depot", "Welchen Teil deiner frei werdenden Sondertilgung du nach dem Kreditende sparst.", "Wie bei der Rate: Dieser Teil fließt zusätzlich ins Depot, der Rest wird ausgegeben und hebt dein Ziel im Alter.", "100 %: Die Sondertilgung war schon Sparen, das Geld wurde vorher auch nicht ausgegeben."], ["hv", "Eigenes Haus", "Hauswert heute", "Was das ganze Haus heute wert ist, also was ein Verkauf etwa bringen würde.", "Zählt mit deinem Anteil ins Gesamtvermögen, abzüglich deines Anteils an der Restschuld. In die Erfolgsquote geht es nur ein, wenn du einen Hausverkauf einplanst.", "Lieber vorsichtig schätzen."], ["hshare", "Eigenes Haus", "Dein Anteil am Haus", "Wie viel vom Haus dir gehört, etwa laut Grundbuch.", "Zählt für Hauswert und Restschuld im Gesamtvermögen und für den Erlös bei einem Verkauf. Unabhängig davon, wer wie viel der Rate zahlt.", ""], ["hg", "Eigenes Haus", "Wertsteigerung über der Inflation", "Um wie viel der Hauswert pro Jahr stärker steigt als die Preise.", "0 %: Das Haus behält seine Kaufkraft. Der Wert entwickelt sich ohne Zufall.", "In Deutschland stiegen die Hauspreise nach Inflation von 1970 bis 2024 im Schnitt um etwa 0,1 % pro Jahr."], ["flowsOn", "Eigenes Haus", "Einmalige Zahlungen", "Größere Zahlungen in einem bestimmten Alter: Dach, Heizung, Erbe oder ein Hausverkauf.", "Ausgaben kommen aus dem Depot, die Steuer auf die Verkäufe eingerechnet; Einnahmen fließen hinein. Beträge in heutiger Kaufkraft.", ""], ["sc", "Eigenes Haus", "Verkaufskosten bei Hausverkauf", "Was ein Hausverkauf kostet, in Prozent vom Hauswert: Makler, Notar und Ähnliches.", "Gilt nur für „Hausverkauf“. Der Erlös abzüglich Kosten und Restschuld fließt ins Depot.", "5 bis 7 %."], ["home", "Eigenes Haus", "Mit einbeziehen", "Ob dein eigenes Haus in die Rechnung eingeht.", "Mit Haken zählen Kredit, frei werdendes Geld und Hauswert mit. Die Erfolgsquote zählt weiter nur das Depot.", ""], ["rv", "Vermietete Immobilie", "Marktwert heute", "Was die Wohnung heute wert ist; dein Anteil, wenn sie dir nicht allein gehört.", "Zählt nur fürs Gesamtvermögen und für den Vergleich mit einem Verkauf heute, ohne Schwankung.", "Restschuld, Rate, Miete und Kosten ebenfalls mit deinem Anteil eintragen."], ["rdebt", "Vermietete Immobilie", "Restschuld heute", "Was du für die Wohnung noch schuldest.", "Wird mit der Rate getilgt, ohne Sondertilgung.", ""], ["rlz", "Vermietete Immobilie", "Sollzins", "Der Sollzins des Wohnungskredits.", "Gilt bis zum Ende der Zinsbindung, danach der Zins aus „Eigenes Haus“.", ""], ["rlzb", "Vermietete Immobilie", "Zinsbindung noch", "Wie viele Jahre der Zins noch festgeschrieben ist.", "Danach gilt der Anschlusszins aus „Eigenes Haus“, im realistischen Modell schwankend mit dem Zinsniveau.", ""], ["rrate", "Vermietete Immobilie", "Rate pro Monat", "Die monatliche Rate des Wohnungskredits.", "Geht von der Miete ab. Die Zinsen darin senken die Steuer, die Tilgung nicht.", ""], ["rrent", "Vermietete Immobilie", "Kaltmiete pro Monat", "Die Kaltmiete pro Monat, ohne Nebenkosten.", "Steigt mit der Inflation. Für Leerstand und Mietausfall zieht der Rechner 4 % ab.", ""], ["rkost", "Vermietete Immobilie", "Eigene Kosten pro Monat", "Was du selbst zahlst und der Mieter nicht: Hausgeld ohne Umlagen, Instandhaltung, Verwaltung.", "Geht von der Miete ab, steigt mit der Inflation und senkt die Steuer.", "15 bis 20 % der Kaltmiete."], ["rafaE", "Vermietete Immobilie", "Abschreibung pro Jahr", "Die jährliche Abschreibung auf das Gebäude.", "Senkt die Steuer auf die Miete, ohne dass Geld fließt. Endet 50 Jahre nach dem Kauf.", "Steht als AfA in der Anlage V deiner Steuererklärung."], ["rbuyY", "Vermietete Immobilie", "Kaufjahr", "In welchem Jahr du die Wohnung gekauft hast.", "Bestimmt, wann die Abschreibung endet.", ""], ["rtax", "Vermietete Immobilie", "Grenzsteuersatz im Berufsleben", "Dein Grenzsteuersatz im Berufsleben, mit Soli und Kirchensteuer.", "Mit diesem Satz wird der Überschuss aus der Vermietung besteuert; ein Verlust senkt deine Lohnsteuer. Ab der Entnahme rechnet der Rechner mit dem Tarif, zusammen mit der gesetzlichen Rente.", "Für viele Angestellte zwischen 30 und 42 %."], ["rOn", "Vermietete Immobilie", "Mit einbeziehen", "Ob eine vermietete Immobilie in die Rechnung eingeht.", "Gerechnet wird nur der Zufluss: Miete minus Kosten, Rate und Steuer. Ein Überschuss fließt ins Depot, eine Zuzahlung kommt aus dem Depot; ab der Entnahme zählt der Überschuss wie eine zweite Rente. Ein Verkauf wird nicht gerechnet.", "Netto heute und Sparrate ohne die Immobilie eingeben."], ["scen-l", "Markt", "Wie gut läuft die Börse?", "Welche Renditen der Rechner im Durchschnitt annimmt.", "„Eher schwach“ und „Wie früher“ sind feste Annahmen, „Individuell“ öffnet die eigenen Werte. Das Urteil zeigt die Spanne über beide Annahmen.", "Ein guter Plan trägt auch mit „Eher schwach“."], ["ter", "Markt", "Kosten pro Jahr", "Alle laufenden Kosten pro Jahr: Fondskosten (TER), Handel im Fonds, Depot und Kaufgebühren.", "Geht jedes Jahr von der Rendite aller Anlagen ab.", "Breite ETFs beim Neobroker: etwa 0,2 bis 0,3 %."], ["re", "Markt", "Aktien pro Jahr", "Die durchschnittliche Rendite weltweiter Aktien pro Jahr, vor Kosten, bei 2 % Inflation.", "Um diesen Wert schwanken die Börsenjahre zufällig, im realistischen Modell mit häufigeren Extremjahren.", "„Wie früher“ rechnet mit 7 %, „Eher schwach“ mit 5 %."], ["rb", "Markt", "Anleihen pro Jahr", "Die durchschnittliche Rendite der Anleihen pro Jahr, vor Kosten, bei 2 % Inflation.", "Im realistischen Modell folgt sie dem Zins: Steigt er, fallen Anleihen erst und bringen danach mehr.", "Kurze Laufzeiten bringen meist weniger, lange mehr."], ["rc", "Markt", "Geldmarkt pro Jahr", "Die durchschnittliche Rendite des Geldmarkts pro Jahr, bei 2 % Inflation.", "Folgt im realistischen Modell dem Zinsniveau, schwankt aber kaum.", "Etwa so viel wie die Inflation."], ["rg", "Markt", "Gold pro Jahr", "Die durchschnittliche Rendite von Gold pro Jahr, bei 2 % Inflation.", "Schwankt unabhängig von Aktien; im realistischen Modell steigt es bei Inflationsschüben etwas.", "Langfristig real etwa 0 %; 1971 bis 2025 in Euro 7,5 % im Jahr."], ["ve", "Markt", "Schwankung Aktien", "Wie stark Aktienjahre um den Durchschnitt schwanken.", "Mehr Schwankung heißt mehr sehr gute und sehr schlechte Jahre; das trifft vor allem in der Entnahme.", "Weltweite Aktien früher etwa 16 % im Jahr."], ["vb", "Markt", "Schwankung Anleihen", "Wie stark Anleihejahre schwanken; steht zugleich für die Laufzeit.", "Je höher, desto stärker fallen Anleihen, wenn der Zins steigt.", "Kurz etwa 2 %, gemischt 4 bis 5 %, lang 8 % und mehr."], ["vg", "Markt", "Schwankung Gold", "Wie stark Goldjahre schwanken.", "Gerechnet unabhängig von Aktien; das macht Gold eher zu gut.", "Etwa 15 %."], ["inf", "Markt", "Inflation im Durchschnitt", "Die durchschnittliche Inflation über die ganze Zeit.", "Alle Renditen und Steigerungen gelten bei 2 %. Ist sie höher, steigen Zinsen, Geldmarkt, Gold, Rente, PKV und Sparrate mit, Aktien zu drei Vierteln. Nachteile bleiben: Steuer auf Scheingewinne und ein fester Sparerpauschbetrag. Die Kreditrate wird dafür real leichter.", "Ziel der EZB: 2 %."], ["model-l", "Markt", "Rechenmodell", "Wie der Rechner den Zufall in die Zukünfte bringt.", "Realistisch: Extremjahre, schwankende Inflation und Zinsen, Anleihen fallen bei Inflationsschüben mit den Aktien. Einfach: normalverteilte Jahre und feste Inflation, mit freundlicheren Ergebnissen.", "Realistisch ist die ehrlichere Wahl."], ["fb-l", "Steuern", "Sparerpauschbetrag", "Wie viel Kapitalertrag pro Jahr steuerfrei bleibt.", "Wird jedes Jahr von den Erträgen abgezogen. Er bleibt über alle Jahre gleich hoch und ist dadurch real immer weniger wert.", "1.000 € allein, 2.000 € bei Zusammenveranlagung."], ["ks-l", "Steuern", "Kirchensteuer", "Ob auf deine Kapitalerträge Kirchensteuer anfällt, und wie viel.", "Erhöht die Steuer auf Gewinne etwas; die Abgeltungsteuer sinkt dafür ein wenig.", "8 % in Bayern und Baden-Württemberg, sonst 9 %."], ["bz", "Steuern", "Basiszins für die Vorabpauschale", "Der Basiszins, mit dem die Vorabpauschale berechnet wird.", "Vorabpauschale = Wert zum Jahresanfang × Basiszins × 0,7, höchstens der Wertzuwachs des Jahres. Im realistischen Modell schwankt er mit dem Zinsniveau.", "2026: 3,20 %."], ["when-l", "Härtetest", "Wann trifft die Krise?", "Wann die Krise beginnt.", "Ab diesem Zeitpunkt laufen die Märkte einige Jahre wie in der gewählten Krise, danach wieder zufällig.", "Am gefährlichsten ist eine Krise zum Start der Entnahme."], ["qgap-l", "Schnellansicht", "Wie viel brauchst du im Alter?", "Wie viel du im Alter im Verhältnis zu dem brauchst, was du vor der Rente zum Leben hast, oder ein fester Betrag.", "Mit Prozent ist das Ziel, was im letzten Jahr vor der Entnahme zum Leben bleibt: Netto minus Sparrate und minus Kredit, beziehungsweise was du von der frei gewordenen Kreditrate sparst. Das Depot füllt die Lücke zur Rente.", "100 % hält den Lebensstandard."], ["qwm-l", "Schnellansicht", "Kannst du in schlechten Börsenjahren etwas weniger ausgeben?", "Ob deine Entnahme sich nach der Börse richten darf.", "Flexibel: Nach schlechten Jahren sinkt die Rate um höchstens 10 % pro Jahr, nie unter die Mindestrate. Fest: Sie steigt jedes Jahr mit der Inflation, egal wie die Börse läuft.", "Flexibel macht den Plan deutlich sicherer."], ["qniv-l", "Schnellansicht", "Rentenniveau bei deinem Rentenbeginn", "Wie hoch das Rentenniveau sein wird, wenn deine Rente beginnt.", "Die Renteninformation rechnet mit heute 48 %. Ein niedrigeres Niveau kürzt deine Rente im gleichen Verhältnis.", "Bis 2031 sind 48 % festgeschrieben, für 2040 werden etwa 46,4 % erwartet."], ["qpg-l", "Schnellansicht", "Rentensteigerung pro Jahr", "Um wie viel die Rente im Schnitt pro Jahr steigt, gerechnet bei 2 % Inflation.", "Gilt von heute bis zum Rentenbeginn und danach. 2 % heißt: Sie behält ihre Kaufkraft.", "Die Rente folgt den Löhnen."], ["qpk-l", "Schnellansicht", "PKV-Beitrag steigt pro Jahr", "Um wie viel dein PKV-Beitrag im Schnitt pro Jahr steigt, gerechnet bei 2 % Inflation.", "Gilt bis zum Rentenbeginn und danach.", "Branchenschnitt 2006 bis 2026: 3,4 % pro Jahr."], ["qinf-l", "Schnellansicht", "Inflation im Durchschnitt", "Die durchschnittliche Inflation über die ganze Zeit.", "Ist sie höher als 2 %, steigen Zinsen, Rente, PKV und Sparrate mit, Aktien zu drei Vierteln. Nachteile bleiben: Steuer auf Scheingewinne und ein fester Sparerpauschbetrag.", "Ziel der EZB: 2 %."], ["qp-l", "Schnellansicht", "Wie legst du an?", "Wie viel deines Depots in Aktien liegt.", "Vorsichtig 30 %, ausgewogen 60 %, mutig 100 % Aktien. Bei vorsichtig und ausgewogen liegt der Rest in Anleihen und 5 % im Geldmarkt. Mehr Aktien heißt mehr Rendite, aber auch größere Schwankung.", ""]];
 const S = { kvm: "gkv", ptm: "fix", wmode: "fix", swing: 10, band: 5, fb: 1000, ks: 0, sell: "fifo", scen: "o", model: "r", stress: "none", when: "ret", mode: "real", own: null };
@@ -2191,14 +2218,18 @@ const WURL = (() => {
 const tl = r => { const s = new Set(); const add = v => { if (ArrayBuffer.isView(v)) s.add(v.buffer); }; Object.values(r).forEach(add); if (r.pension) add(r.pension.PN); return [...s]; };
 onmessage = e => { const m = e.data;
   if (m.type === "main") { const r = simulateN(m.p, false, m.n); postMessage({ type: "main", id: m.id, r }, tl(r)); }
-  else { const cmp = {}; for (const k in m.cmp) cmp[k] = simulateN(m.cmp[k], true, NMAX); postMessage({ type: "cmp", id: m.id, cmp }); postMessage({ type: "lev", id: m.id, d: leverData(m.p, m.when) }); } };`;
+  else if (m.type === "lev1") postMessage({ type: "lev1", id: m.id, key: m.key, item: leverItem(m.p, m.when, m.base, m.key) });
+  else { const cmp = {}; for (const k in m.cmp) cmp[k] = simulateN(m.cmp[k], true, NMAX); postMessage({ type: "cmp", id: m.id, cmp }); } };`;
     return URL.createObjectURL(new Blob([w], { type: "text/javascript" }));
   } catch (e) { return null; }
 })();
+// Stellschrauben parallel: jede in einem eigenen Worker aus einem kleinen Vorrat, Ergebnisse erscheinen einzeln
+const POOLN = Math.min(3, Math.max(2, ((typeof navigator !== "undefined" && navigator.hardwareConcurrency) || 4) - 1));
+let POOL = [], LEVJOB = null;
 let mainW = null, sideW = null, mainBusy = false, mainPending = null, lastKey = "", shownId = 0, sideId = 0, sideBusy = false, sideTimer = 0, sideP = null;
 const REQ = {};
 function newWorker(onmsg) { try { const w = new Worker(WURL); w.onmessage = onmsg; w.onerror = () => { useSync(); }; return w; } catch (e) { return null; } }
-function useSync() { if (mainW) mainW.terminate(); if (sideW) sideW.terminate(); mainW = sideW = null; mainBusy = sideBusy = false; WSYNC = true; lastKey = ""; schedule(); }
+function useSync() { if (mainW) mainW.terminate(); if (sideW) sideW.terminate(); POOL.forEach(s => s.w && s.w.terminate()); POOL = []; mainW = sideW = null; mainBusy = sideBusy = false; WSYNC = true; lastKey = ""; schedule(); }
 let WSYNC = !WURL;
 function workerState() { return { worker: !!mainW && !WSYNC, sync: WSYNC }; }
 let hookRender = () => {}, VIEWNOW = "quick";
@@ -2233,15 +2264,43 @@ function startSide(p) {
   if (Object.keys(cmp).some(k => k !== "alt" && k !== "noRent")) { $("cmpbox").hidden = false; $("cmpbox").innerHTML = `<p class="busy">Vergleich wird berechnet …</p>`; } else renderCmp();
   sideTimer = setTimeout(() => {
     if (sid !== sideId) return;
-    const onSide = m => { if (m.id !== sideId) return; if (m.type === "cmp") { if (last && last.p === sideP) { last.cmp = m.cmp; renderCmp(); hookRender(); } } else { sideBusy = false; renderLev(m.d, sideP); } };
+    const onSide = m => { if (m.id !== sideId) return; sideBusy = false; if (last && last.p === sideP) { last.cmp = m.cmp; renderCmp(); hookRender(); } };
+    const base = last && last.p === p ? last.r.success : null;
     if (!WSYNC) {
       if (sideW && sideBusy) { sideW.terminate(); sideW = null; }
       if (!sideW) sideW = newWorker(e => onSide(e.data));
-      if (sideW) { sideBusy = true; sideW.postMessage({ type: "side", id: sid, p, when: S.when, cmp }); return; }
+      if (sideW) { sideBusy = true; sideW.postMessage({ type: "side", id: sid, p, when: S.when, cmp }); startLev(sid, p, base); return; }
     }
-    const c = {}; for (const k in cmp) c[k] = simulateN(cmp[k], true, NMAX);
-    onSide({ type: "cmp", id: sid, cmp: c }); onSide({ type: "lev", id: sid, d: leverData(p, S.when) });
+    startLev(sid, p, base);
+    setTimeout(() => { if (sid !== sideId) return; const c = {}; for (const k in cmp) c[k] = simulateN(cmp[k], true, NMAX); onSide({ type: "cmp", id: sid, cmp: c }); }, 0);
   }, WSYNC ? 300 : 120);
+}
+function levShow() {
+  const J = LEVJOB; if (!J) return;
+  const items = J.keys.filter(k => J.got[k]).map(k => J.got[k]); if (J.mode === "below") items.sort((a, b) => (b.ok - a.ok));
+  renderLev({ mode: J.mode, base: J.base, items, pending: J.keys.length - items.length }, J.p);
+}
+function levDispatch() {
+  const J = LEVJOB; if (!J) return;
+  POOL.forEach(slot => { if (slot.busy || !J.queue.length) return; const key = J.queue.shift(); slot.busy = true; slot.w.postMessage({ type: "lev1", id: J.sid, p: J.p, when: J.when, base: J.base, key }); });
+}
+function onLev1(slot, m) {
+  slot.busy = false; const J = LEVJOB;
+  if (J && m.id === J.sid) { J.got[m.key] = m.item; levShow(); }
+  levDispatch();
+}
+function startLev(sid, p, base) {
+  if (base == null) base = simulateN(p, true, NMAX).success;
+  const keys = leverPlan(p, base), J = LEVJOB = { sid, p, when: S.when, base, mode: leverMode(base), keys, got: {}, queue: keys.slice() };
+  levShow();
+  if (!WSYNC) {
+    // Worker, die noch an einer alten Eingabe rechnen, werden beendet; freie bleiben für das nächste Mal
+    POOL = POOL.filter(s => { if (s.busy) { s.w.terminate(); return false; } return true; });
+    while (POOL.length < Math.min(POOLN, keys.length)) { const slot = { busy: false }; slot.w = newWorker(e => onLev1(slot, e.data)); if (!slot.w) break; POOL.push(slot); }
+    if (POOL.length) { levDispatch(); return; }
+  }
+  const step = () => { if (LEVJOB !== J || !J.queue.length) return; const k = J.queue.shift(); J.got[k] = leverItem(J.p, J.when, J.base, k); levShow(); setTimeout(step, 0); };
+  setTimeout(step, 0);
 }
 // Stellschrauben anzeigen (gerechnet im Hintergrund); ein Klick übernimmt die Änderung, „Rückgängig“ stellt sie zurück
 let LEVD = null, LEVUNDO = null;
@@ -2282,14 +2341,15 @@ function renderLev(d, p) {
       return d.mode === "below" ? (i.ok ? `${p.gapOn ? "Ziel im Alter" : incl} auf ${eur(i.v)} im Monat senken${pc || ` (${eur(p.net - i.v)} weniger)`}` : `${p.gapOn ? "Ziel im Alter" : incl} senken: reicht allein kaum`) : `${eur(i.v)} statt ${eur(p.net)} im Monat${pc}`; },
   };
   ul.innerHTML = d.items.map(i => d.mode === "below" ? row(L[i.k](i), (i.ok ? "" : "nur ") + pf(i.s), i.ok ? "up" : "")
-    : row(L[i.k](i), diff(i.s), pts(i.s) - pts(base) > 0.05 ? "up" : pts(i.s) - pts(base) < -0.05 ? "dn" : "")).join("");
+    : row(L[i.k](i), diff(i.s), pts(i.s) - pts(base) > 0.05 ? "up" : pts(i.s) - pts(base) < -0.05 ? "dn" : "")).join("")
+    + (d.pending ? `<li class="levwait">${d.pending === 1 ? "Eine weitere Stellschraube wird" : `${d.pending} Stellschrauben werden`} berechnet …</li>` : "");
   ul.classList.remove("busy"); LEVD = { d, p };
   const found = d.items.some(i => i.ok);
-  $("lev-t").textContent = d.mode === "roomy" ? "Dein Plan hat Luft: So viel Spielraum ist da" : d.mode === "green" ? "Im grünen Bereich: So wird es noch sicherer" : found ? "So kommst du in den grünen Bereich" : "Allein reicht keine Stellschraube für Grün";
+  $("lev-t").textContent = d.mode === "roomy" ? "Dein Plan hat Luft: So viel Spielraum ist da" : d.mode === "green" ? "Im grünen Bereich: So wird es noch sicherer" : found || d.pending ? "So kommst du in den grünen Bereich" : "Allein reicht keine Stellschraube für Grün";
   const undo = $("lev-u"); if (undo) { undo.hidden = !LEVUNDO; if (LEVUNDO) $("lev-ut").textContent = `Übernommen: ${LEVUNDO.label}.`; }
   $("lev-h").textContent = d.mode !== "below" ? `Jeweils nur eine Änderung, in genau denselben 2.000 Zukünften. Heute: ${pf(base)}. Tippe eine Zeile an, um sie zu übernehmen.`
     : found ? `Jede grüne Zeile bringt das Ergebnis allein auf mindestens 80 %, ab da zeigt die Ampel Grün. Kombiniert reicht von jedem weniger. Gerechnet in denselben 2.000 Zukünften, heute ${pf(base)}. Tippe eine Zeile an, um sie zu übernehmen.`
-    : `Kombiniere mehrere Stellschrauben, zum Beispiel mehr sparen und flexibel entnehmen. Heute: ${pf(base)}.`;
+    : d.pending ? `Gerechnet in denselben 2.000 Zukünften, heute ${pf(base)}.` : `Kombiniere mehrere Stellschrauben, zum Beispiel mehr sparen und flexibel entnehmen. Heute: ${pf(base)}.`;
 }
 // Vermietete Immobilie: Rechnung des ersten Jahres, Kreditende, Vergleich mit Verkauf heute (bei 2 % Inflation, ohne Zufall)
 function renderRent() {
@@ -2906,7 +2966,7 @@ window.addEventListener("pagehide", appSave);
 /* ---------- App: neue Version erkennen ---------- */
 // Beim Öffnen und jedes Mal, wenn die App wieder in den Vordergrund kommt: Gibt es eine neuere Version, Eingaben sichern und neu laden.
 // Pro Version höchstens einmal je Sitzung, damit eine noch nicht überall verteilte Version keine Schleife auslöst.
-const APPV = "179097d367";
+const APPV = "9952dc7008";
 async function appCheck() {
   try {
     const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return;
