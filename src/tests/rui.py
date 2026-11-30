@@ -22,7 +22,11 @@ with sync_playwright() as p:
     openm = lambda: E('document.querySelectorAll("#qk details.qk-more").forEach(d=>d.open=true)')
     ST0 = E('!document.getElementById("qk-st").open')
     # Schritt 1
-    ok(inqk('cg') and not vis('#cg') and E('document.getElementById("qm-1").textContent.length') > 3, 'Heute: Sparrate-Steigerung zugeklappt, Summary mit Wert')
+    ok(inqk('sg') and not vis('#sg') and E('document.getElementById("qm-1").textContent.length') > 3, 'Heute: Gehalt und Mehrverdienst zugeklappt, Summary mit Wert')
+    FACT = "age0 inc0 cap contrib pens ppkv0 ktg debt lz lzb lrate lshare lsond lsshare rv rdebt rrate rrent rkost rlz rlzb hv hshare net".split()
+    ok(E('(ids)=>ids.every(i=>!document.getElementById(i).checkVisibility() || !document.querySelector("#qk #"+i))', FACT) and vis('#cap-n') and vis('#age0-n'), 'Schnell: bekannte Werte ohne Regler, Zahlenfeld da')
+    E('(()=>{const e=document.getElementById("cap-n");e.focus();e.value="250.000";e.dispatchEvent(new Event("input",{bubbles:true}));e.dispatchEvent(new Event("change",{bubbles:true}));e.blur()})()'); pg.wait_for_timeout(300)
+    ok(abs(E('+document.getElementById("cap").value') - 250000) < 1, 'Zahlenfeld setzt den Wert (Depot 250.000 €)')
     # Schritt 2
     go(2); E('document.querySelector("#qk [data-yn=pOn] [data-v=\'1\']").click()'); E('document.querySelector("#qk [data-kvm=pkv]").click()'); pg.wait_for_timeout(300)
     ok(vis('[data-qpkvg="3.5"]') and inqk('pkv-h'), 'Rente: PKV-Steigerung sichtbar, mit PKV-Box')
@@ -36,14 +40,14 @@ with sync_playwright() as p:
     E('document.querySelector("#qk [data-kvm=pkv]").click()')
     # Schritt 3
     go(3); E('document.querySelector("#qk [data-yn=home] [data-v=\'1\']").click()'); E('document.querySelector("#qk [data-yn=rOn] [data-v=\'1\']").click()'); openm(); pg.wait_for_timeout(300)
-    ok(all(vis('#' + i) for i in ['lz2', 'hv', 'hshare', 'rlz', 'rlzb', 'rkost', 'rtax']), 'Haus/Miete: Mehr Angaben vollständig')
+    ok(all(vis(s) for s in ['#lz2', '#hv-n', '#hshare-n', '#rlz-n', '#rlzb-n', '#rkost-n', '#rtax']) and not vis('#hv'), 'Haus/Miete: Mehr Angaben vollständig, Hauswert ohne Regler, Anschlusszins mit Regler')
     E('document.querySelector("#qk [data-yn=rOn] [data-v=\'0\']").click()'); pg.wait_for_timeout(200); ok(not vis('#rlz'), 'Miete aus: Mietdetails weg')
     # Schritt 4
     go(4); ok(not E('!!document.querySelector("#qk [data-scen]")'), 'Plan: keine Börsenfrage mehr')
     E('document.querySelector("[data-qgap=fix]").click()'); pg.wait_for_timeout(200)
-    ok(not E('document.getElementById("gapOn").checked') and vis('#net') and E('!document.getElementById("net").disabled'), 'Fester Betrag: Regler da, Rentenlücke aus')
+    ok(not E('document.getElementById("gapOn").checked') and vis('#net-n') and not vis('#net') and E('!document.getElementById("net").disabled'), 'Fester Betrag: Zahlenfeld da, Rentenlücke aus')
     E('document.querySelector("[data-qgap=\'120\']").click()'); pg.wait_for_timeout(200)
-    ok(E('document.getElementById("gapOn").checked') and E('+document.getElementById("gapPct").value') == 120 and not vis('#net'), '120 %: Rentenlücke an, Regler weg')
+    ok(E('document.getElementById("gapOn").checked') and E('+document.getElementById("gapPct").value') == 120 and not vis('#net-n'), '120 %: Rentenlücke an, Regler weg')
     openm(); E('document.querySelector("[data-qwm=fix]").click()'); pg.wait_for_timeout(200); ok(vis('#age1') and vis('#ter') and not vis('#dfloor'), 'fest: Planung bis/Kosten da, Mindestrate weg')
     E('document.querySelector("[data-qwm=dyn]").click()'); pg.wait_for_timeout(200); ok(vis('#dfloor') and 'Mindestrate' in E('document.getElementById("qm-5").textContent'), 'flexibel: Mindestrate da und in Summary')
     # Ergebnis
@@ -62,6 +66,7 @@ with sync_playwright() as p:
     E('document.getElementById("qk-band-st").click()'); pg.wait_for_timeout(500); ok(E('document.querySelector("#stress-p [data-stress][aria-pressed=true]").dataset.stress') == 'none' and not vis('#qk-band'), '„Test beenden“')
     # eigene Renditen bleiben erhalten
     E('document.querySelector("[data-view=full]").click()'); pg.wait_for_timeout(500)
+    ok(E('getComputedStyle(document.getElementById("cap")).display') != 'none' and E('getComputedStyle(document.getElementById("debt")).display') != 'none', 'Ausführlich: Regler für bekannte Werte weiter da')
     E('(()=>{const e=document.getElementById("re");e.value=6.5;e.dispatchEvent(new Event("input",{bubbles:true}))})()'); pg.wait_for_timeout(300)
     ok(E('document.querySelector("#sec-markt [data-scen][aria-pressed=true]").dataset.scen') == 'e', 'Ausführlich: eigene Rendite → „Individuell“')
     E('document.querySelector("[data-view=quick]").click()'); pg.wait_for_timeout(9000)
