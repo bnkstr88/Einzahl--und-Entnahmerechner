@@ -2940,7 +2940,7 @@ if ($("qk")) {
   const WHEN_TXT = { start: "gleich zu Beginn", pre5: "5 Jahre vor der Entnahme", ret: "zum Start der Entnahme" };
   // Zugeklappte „Mehr Angaben“ zeigen ihre aktuellen Werte
   function qmSums() {
-    $("qm-1").textContent = `Gehalt steigt ${pn(gv("sg"))} pro Jahr · ${gv("sx")} % vom Mehrverdienst gespart` + ($("stepsOn").checked ? " · mit Gehaltsstufen" : "");
+    $("qm-1").textContent = "Gehaltsänderungen wie Mehrverdienst und Teilzeit";
     $("qm-2").textContent = `Steuer ${S.ptm === "auto" ? "nach Tarif" : pn(gv("ptax"))} · Rente steigt ${pn(gv("pg"))} pro Jahr` + (S.kvm === "pkv" ? "" : ` · KV ${pn(gv("pkv"))}`);
     $("qm-3").textContent = `Anschlusszins ${pn(gv("lz2"))} · Hauswert ${eurR(gv("hv"))}, dir gehören ${gv("hshare")} %`;
     $("qm-4").textContent = `Zins ${pn(gv("rlz"))} für ${yrs(gv("rlzb"))} · Kosten ${eur(gv("rkost"))} im Monat · Steuersatz ${gv("rtax")} %`;
